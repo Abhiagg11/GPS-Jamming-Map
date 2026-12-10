@@ -1,4 +1,8 @@
-import type { ActiveSeverity, Airport, InterferenceHex } from './types';
+import type {
+  ActiveSeverity,
+  InterferenceHex,
+  RouteWaypoint,
+} from './types';
 
 export const EARTH_RADIUS_KM = 6371;
 
@@ -45,7 +49,7 @@ export function initialBearingDeg(
 export function greatCirclePoints(
   from: [number, number],
   to: [number, number],
-  steps = 64
+  steps = 48
 ): [number, number][] {
   const lat1 = toRadians(from[0]);
   const lon1 = toRadians(from[1]);
@@ -87,20 +91,21 @@ export function greatCirclePoints(
   return pts;
 }
 
-export function multiLegRoute(stops: Airport[]): [number, number][] {
-  if (stops.length < 2) return [];
+export function multiLegRoute(waypoints: RouteWaypoint[]): [number, number][] {
+  if (waypoints.length < 2) return [];
   const combined: [number, number][] = [];
+  const stepsPerLeg = waypoints.length > 6 ? 16 : 48;
 
-  for (let i = 0; i < stops.length - 1; i += 1) {
+  for (let i = 0; i < waypoints.length - 1; i += 1) {
     const start: [number, number] = [
-      stops[i].latitude_deg,
-      stops[i].longitude_deg,
+      waypoints[i].latitude_deg,
+      waypoints[i].longitude_deg,
     ];
     const end: [number, number] = [
-      stops[i + 1].latitude_deg,
-      stops[i + 1].longitude_deg,
+      waypoints[i + 1].latitude_deg,
+      waypoints[i + 1].longitude_deg,
     ];
-    const segment = greatCirclePoints(start, end, 64);
+    const segment = greatCirclePoints(start, end, stepsPerLeg);
     if (i > 0 && segment.length > 0) {
       combined.push(...segment.slice(1));
     } else {
@@ -199,7 +204,7 @@ export interface RouteHotspot {
 }
 
 export interface RouteInterferenceSummary {
-  waypoints: Airport[];
+  waypoints: RouteWaypoint[];
   distanceKm: number;
   corridorKm: number;
   nearbyHexes: InterferenceHex[];
@@ -218,7 +223,7 @@ function severityRank(sev: ActiveSeverity): number {
 }
 
 export function analyzeRouteInterference(
-  waypoints: Airport[],
+  waypoints: RouteWaypoint[],
   routeLine: [number, number][],
   hexes: InterferenceHex[],
   corridorKm: number

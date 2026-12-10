@@ -16,7 +16,11 @@ import {
   haversineKm,
   initialBearingDeg,
 } from '../lib/route';
-import type { ActiveSeverity, Airport, InterferenceHex } from '../lib/types';
+import type {
+  ActiveSeverity,
+  InterferenceHex,
+  RouteWaypoint,
+} from '../lib/types';
 import InterferenceLayer from './InterferenceLayer';
 
 export type BasemapStyle = 'street' | 'topo' | 'satellite';
@@ -24,7 +28,7 @@ export type BasemapStyle = 'street' | 'topo' | 'satellite';
 interface Props {
   hexes: InterferenceHex[];
   route: [number, number][] | null;
-  stops: Airport[];
+  stops: RouteWaypoint[];
   corridorKm: number;
   darkMode: boolean;
   basemap: BasemapStyle;
@@ -34,7 +38,7 @@ interface Props {
   focusTarget: { lat: number; lon: number; zoom?: number; nonce: number } | null;
   fitRouteNonce: number;
   resetNonce: number;
-  onSelectStopRole: (role: 'from' | 'to', airport: Airport) => void;
+  onSelectStopRole: (role: 'from' | 'to', waypoint: RouteWaypoint) => void;
   onFitRoute: () => void;
   onResetWorld: () => void;
 }
@@ -56,7 +60,7 @@ function MapController({
     if (route?.length) {
       map.fitBounds(route, {
         padding: [46, 46],
-        maxZoom: 6,
+        maxZoom: 7,
         animate: true,
       });
     }
@@ -66,7 +70,7 @@ function MapController({
     if (fitRouteNonce > 0 && route?.length) {
       map.fitBounds(route, {
         padding: [46, 46],
-        maxZoom: 6,
+        maxZoom: 7,
         animate: true,
       });
     }
@@ -74,7 +78,7 @@ function MapController({
 
   useEffect(() => {
     if (focusTarget) {
-      map.setView([focusTarget.lat, focusTarget.lon], focusTarget.zoom ?? 6, {
+      map.setView([focusTarget.lat, focusTarget.lon], focusTarget.zoom ?? 7, {
         animate: true,
       });
     }
@@ -170,7 +174,7 @@ export default function MapView({
   }, [route, corridorKm]);
 
   const legMidpoints = useMemo(() => {
-    if (stops.length < 2) return [];
+    if (stops.length < 2 || stops.length > 6) return [];
     const items: {
       key: string;
       center: [number, number];
@@ -186,12 +190,12 @@ export default function MapView({
         stops[i + 1].latitude_deg,
         stops[i + 1].longitude_deg,
       ];
-      const pts = greatCirclePoints(a, b, 32);
+      const pts = greatCirclePoints(a, b, 24);
       const mid = pts[Math.floor(pts.length / 2)] ?? a;
       const km = Math.round(haversineKm(a, b));
       const brg = Math.round(initialBearingDeg(a, b));
       items.push({
-        key: `${stops[i].iata_code}-${stops[i + 1].iata_code}-${i}`,
+        key: `${stops[i].id}-${stops[i + 1].id}-${i}`,
         center: mid,
         label: `L${i + 1} · ${km.toLocaleString()} km · ${brg}°`,
       });
@@ -322,32 +326,55 @@ export default function MapView({
       {stops.map((stop, idx) => {
         const isFirst = idx === 0;
         const isLast = idx === stops.length - 1;
-        const roleLabel = isFirst ? 'Origin' : isLast ? 'Destination' : 'Waypoint';
-        const fillColor = isFirst ? '#1769e0' : isLast ? '#0f9d68' : '#d97706';
+        const isMajorNode = isFirst || isLast || stop.kind === 'airport';
+        const roleLabel = isFirst
+          ? 'Origin'
+          : isLast
+            ? 'Destination'
+            : stop.kind === 'airport'
+              ? 'Airport'
+              : `Waypoint #${idx + 1}`;
+        const fillColor = isFirst
+          ? '#1769e0'
+          : isLast
+            ? '#0f9d68'
+            : stop.kind === 'airport'
+              ? '#d97706'
+              : '#38bdf8';
 
         return (
           <CircleMarker
-            key={`${stop.iata_code}-${idx}`}
+            key={`${stop.id}-${idx}`}
             center={[stop.latitude_deg, stop.longitude_deg]}
-            radius={isFirst || isLast ? 7.5 : 6}
+            radius={isFirst || isLast ? 7.5 : isMajorNode ? 6 : 4.5}
             pathOptions={{
               color: '#ffffff',
-              weight: 2.2,
+              weight: isMajorNode ? 2.2 : 1.6,
               fillColor,
               fillOpacity: 1,
             }}
           >
-            <Tooltip permanent direction="top">
-              {stop.iata_code}
-            </Tooltip>
+            {isMajorNode ? (
+              <Tooltip permanent direction="top">
+                {stop.id}
+              </Tooltip>
+            ) : (
+              <Tooltip direction="top" offset={[0, -4]}>
+                {`${idx + 1}. ${stop.id}${stop.airway ? ` (${stop.airway})` : ''}`}
+              </Tooltip>
+            )}
             <Popup>
               <div className="airport-popup">
                 <div className="airport-popup-tag">{roleLabel}</div>
                 <strong>
-                  {stop.iata_code} · {stop.name}
+                  {stop.id}
+                  {stop.name && stop.name !== stop.id ? ` · ${stop.name}` : ''}
                 </strong>
                 <div className="airport-popup-coords">
                   {stop.latitude_deg.toFixed(2)}°, {stop.longitude_deg.toFixed(2)}°
+                  {stop.airway ? ` · AWY ${stop.airway}` : ''}
+                  {stop.fir ? ` · FIR ${stop.fir}` : ''}
+                  {stop.etaUtc ? ` · ${stop.etaUtc} UTC` : ''}
                 </div>
                 <div className="airport-popup-actions">
                   <button
