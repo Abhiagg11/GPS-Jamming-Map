@@ -33,12 +33,18 @@ function normalizeAirport(raw: Record<string, unknown>): Airport | null {
   };
 }
 
+function getBaseUrl(): string {
+  const metaEnv = (import.meta as unknown as { env?: { BASE_URL?: string } })
+    .env;
+  return metaEnv?.BASE_URL || '/';
+}
+
 async function loadAirports(): Promise<Airport[]> {
   if (cachedAirports) return cachedAirports;
   if (loadingPromise) return loadingPromise;
 
   loadingPromise = (async () => {
-    const base = import.meta.env.BASE_URL || '/';
+    const base = getBaseUrl();
     const candidates = [
       `${base}airports.json`,
       '/airports.json',
@@ -92,7 +98,9 @@ async function loadAirports(): Promise<Airport[]> {
   return loadingPromise;
 }
 
-export async function findAirport(codeOrName: string): Promise<Airport | undefined> {
+export async function findAirport(
+  codeOrName: string
+): Promise<Airport | undefined> {
   const query = codeOrName.trim().toUpperCase();
   if (!query) return undefined;
 
@@ -140,7 +148,10 @@ export async function searchAirports(
       return { airport: a, score };
     })
     .filter((entry) => entry.score > 0)
-    .sort((a, b) => b.score - a.score || a.airport.iata_code.localeCompare(b.airport.iata_code))
+    .sort(
+      (a, b) =>
+        b.score - a.score || a.airport.iata_code.localeCompare(b.airport.iata_code)
+    )
     .slice(0, limit)
     .map((entry) => entry.airport);
 
