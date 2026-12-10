@@ -1702,3 +1702,8 @@ input:focus-visible {
   border-color: #75aaff;
   color: #93c5fd;
 }
+
+/* Hide Corridor analysis card from left pane */
+.route-summary-card {
+  display: none !important;
+}
