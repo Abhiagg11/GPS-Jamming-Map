@@ -1606,3 +1606,99 @@ input:focus-visible {
   border-color: #75aaff;
   color: #93c5fd;
 }
+
+.date-picker-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 5px;
+  margin: 4px 0 9px;
+}
+
+.date-pill {
+  padding: 5px 4px;
+  border: 1px solid #dce3eb;
+  border-radius: 6px;
+  background: #f8fafc;
+  color: #334155;
+  font-size: 9.5px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.date-pill:hover {
+  border-color: #1769e0;
+  color: #1769e0;
+}
+
+.date-pill.active {
+  background: #eaf2ff;
+  border-color: #1769e0;
+  color: #1769e0;
+}
+
+.dark-theme .date-pill {
+  background: #202d40;
+  border-color: #39485e;
+  color: #cbd5e1;
+}
+
+.dark-theme .date-pill:hover {
+  border-color: #75aaff;
+  color: #93c5fd;
+}
+
+.dark-theme .date-pill.active {
+  background: #203653;
+  border-color: #75aaff;
+  color: #93c5fd;
+}
+
+.date-picker-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 5px;
+  margin: 4px 0 9px;
+}
+
+.date-pill {
+  padding: 5px 4px;
+  border: 1px solid #dce3eb;
+  border-radius: 6px;
+  background: #f8fafc;
+  color: #334155;
+  font-size: 9.5px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.date-pill:hover {
+  border-color: #1769e0;
+  color: #1769e0;
+}
+
+.date-pill.active {
+  background: #eaf2ff;
+  border-color: #1769e0;
+  color: #1769e0;
+}
+
+.dark-theme .date-pill {
+  background: #202d40;
+  border-color: #39485e;
+  color: #cbd5e1;
+}
+
+.dark-theme .date-pill:hover {
+  border-color: #75aaff;
+  color: #93c5fd;
+}
+
+.dark-theme .date-pill.active {
+  background: #203653;
+  border-color: #75aaff;
+  color: #93c5fd;
+}
