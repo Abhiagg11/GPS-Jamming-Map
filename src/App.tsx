@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertCircle,
   ArrowLeftRight,
+  Calendar,
   Check,
   ChevronDown,
   ChevronUp,
@@ -11,6 +12,7 @@ import {
   Flame,
   Layers,
   LoaderCircle,
+  MapPin,
   Moon,
   Plane,
   RadioTower,
@@ -31,11 +33,13 @@ import {
   multiLegRoute,
   normalizeSeverity,
 } from './lib/route';
+import { parseWaypointInput } from './lib/waypoints';
 import type {
   ActiveSeverity,
   Airport,
   InterferenceHex,
   InterferenceResponse,
+  RouteWaypoint,
 } from './lib/types';
 
 const PRESET_ROUTES: [string, string, string][] = [
@@ -51,7 +55,24 @@ const BASEMAP_OPTIONS: { id: BasemapStyle; label: string }[] = [
   { id: 'satellite', label: 'Satellite' },
 ];
 
-const POLL_INTERVAL_MS = 30 * 60 * 1000; // 30 minutes
+const POLL_INTERVAL_MS = 30 * 60 * 1000;
+const DATE_PARAM_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+function formatUtcDate(daysAgo: number): string {
+  const now = new Date();
+  const utcDay = new Date(
+    Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - daysAgo)
+  );
+  return utcDay.toISOString().slice(0, 10);
+}
+
+function getRecentUtcDates(count = 5): string[] {
+  const list: string[] = [];
+  for (let d = 1; d <= count; d += 1) {
+    list.push(formatUtcDate(d));
+  }
+  return list;
+}
 
 function snapshotKey(data: InterferenceResponse): string {
   return `${data.history_date ?? ''}|${data.updated ?? ''}|${data.hexes?.length ?? 0}`;
@@ -62,6 +83,16 @@ function severityLabel(sev: ActiveSeverity | null): string {
   if (sev === 'r') return 'High';
   if (sev === 'y') return 'Moderate';
   return 'Clear';
+}
+
+function airportToWaypoint(a: Airport): RouteWaypoint {
+  return {
+    id: a.iata_code,
+    name: a.name,
+    latitude_deg: a.latitude_deg,
+    longitude_deg: a.longitude_deg,
+    kind: 'airport',
+  };
 }
 
 function readInitialParams() {
@@ -76,6 +107,8 @@ function readInitialParams() {
     rawMap === 'topo' || rawMap === 'satellite' || rawMap === 'street'
       ? rawMap
       : 'street';
+  const rawDate = (params.get('date') || 'latest').trim();
+  const selectedDate = DATE_PARAM_RE.test(rawDate) ? rawDate : 'latest';
   const themeParam = params.get('theme');
   const dark =
     themeParam === 'dark'
@@ -84,35 +117,40 @@ function readInitialParams() {
         ? false
         : localStorage.getItem('gps-monitor-theme') === 'dark';
 
-  return { from, via, to, corridor, basemap, dark };
+  return { from, via, to, corridor, basemap, selectedDate, dark };
 }
 
-async function fetchInterferenceFeed(): Promise<InterferenceResponse> {
-  try {
-    const res = await fetch('/api/interference');
-    if (res.ok) {
-      return (await res.json()) as InterferenceResponse;
-    }
-  } catch {
-    // Fallback when running without Vite proxy
-  }
+async function fetchInterferenceFeed(
+  dateOption = 'latest'
+): Promise<InterferenceResponse> {
+  const isSpecificDate = DATE_PARAM_RE.test(dateOption);
+  const query = isSpecificDate
+    ? `?date=${encodeURIComponent(dateOption)}`
+    : '';
 
-  const fallback = await fetch('https://api.gpsinterference.com/v1/interference/latest');
-  if (!fallback.ok) {
-    throw new Error(`Interference feed returned ${fallback.status}`);
+  const res = await fetch(`/api/interference${query}`);
+  if (!res.ok) {
+    throw new Error(
+      isSpecificDate
+        ? `No interference data for ${dateOption} (HTTP ${res.status})`
+        : `Interference feed returned HTTP ${res.status}`
+    );
   }
-  return (await fallback.json()) as InterferenceResponse;
+  return (await res.json()) as InterferenceResponse;
 }
 
 export default function App() {
   const initial = useMemo(() => readInitialParams(), []);
+  const recentDates = useMemo(() => getRecentUtcDates(5), []);
   const fromInputRef = useRef<HTMLInputElement | null>(null);
   const formRef = useRef<HTMLFormElement | null>(null);
 
   const [darkMode, setDarkMode] = useState(initial.dark);
   const [basemap, setBasemap] = useState<BasemapStyle>(initial.basemap);
+  const [selectedDate, setSelectedDate] = useState<string>(initial.selectedDate);
   const [mobilePanelOpen, setMobilePanelOpen] = useState(true);
 
+  const [waypointsOpen, setWaypointsOpen] = useState(true);
   const [summaryOpen, setSummaryOpen] = useState(true);
   const [legendOpen, setLegendOpen] = useState(true);
   const [feedOpen, setFeedOpen] = useState(true);
@@ -122,13 +160,17 @@ export default function App() {
   const [toCode, setToCode] = useState(initial.to);
   const [corridorKm, setCorridorKm] = useState(initial.corridor);
 
+  const [waypointInput, setWaypointInput] = useState('');
   const [fromSuggestions, setFromSuggestions] = useState<Airport[]>([]);
   const [viaSuggestions, setViaSuggestions] = useState<Airport[]>([]);
   const [toSuggestions, setToSuggestions] = useState<Airport[]>([]);
 
-  const [stops, setStops] = useState<Airport[]>([]);
+  const [stops, setStops] = useState<RouteWaypoint[]>([]);
   const [route, setRoute] = useState<[number, number][] | null>(null);
   const [selectedCellId, setSelectedCellId] = useState<string | null>(null);
+  const [selectedWaypointIdx, setSelectedWaypointIdx] = useState<number | null>(
+    null
+  );
   const [copiedLink, setCopiedLink] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
@@ -177,8 +219,13 @@ export default function App() {
     const url = new URL(window.location.href);
     url.searchParams.set('theme', darkMode ? 'dark' : 'light');
     url.searchParams.set('map', basemap);
+    if (selectedDate && selectedDate !== 'latest') {
+      url.searchParams.set('date', selectedDate);
+    } else {
+      url.searchParams.delete('date');
+    }
     window.history.replaceState({}, '', url.toString());
-  }, [darkMode, basemap]);
+  }, [darkMode, basemap, selectedDate]);
 
   useEffect(() => {
     function handleOutsideClick(event: MouseEvent) {
@@ -206,24 +253,52 @@ export default function App() {
     }
   }, []);
 
+  const loadDateSnapshot = useCallback(
+    async (dateOpt: string, showFeedback = false) => {
+      setLoadingData(true);
+      setDataError('');
+      try {
+        const data = await fetchInterferenceFeed(dateOpt);
+        applySnapshot(data);
+        if (showFeedback) {
+          showToast(
+            dateOpt === 'latest'
+              ? 'Loaded latest interference snapshot'
+              : `Loaded interference data for ${dateOpt}`
+          );
+        }
+      } catch (error: unknown) {
+        setHexes([]);
+        setDataError(
+          error instanceof Error
+            ? error.message
+            : 'Could not load interference data.'
+        );
+      } finally {
+        setLoadingData(false);
+      }
+    },
+    [applySnapshot, showToast]
+  );
+
   const checkForUpdates = useCallback(
     async (manual = false) => {
       if (manual) setCheckingFeed(true);
       try {
-        const data = await fetchInterferenceFeed();
+        const data = await fetchInterferenceFeed(selectedDate);
         const nextSig = snapshotKey(data);
 
         if (!snapshotSignature) {
           applySnapshot(data);
         } else if (nextSig && nextSig !== snapshotSignature) {
-          if (manual) {
+          if (manual || selectedDate !== 'latest') {
             applySnapshot(data);
-            showToast('Updated to latest interference snapshot');
+            showToast('Updated interference snapshot');
           } else {
             setPendingSnapshot(data);
           }
         } else if (manual) {
-          showToast('Already on latest snapshot');
+          showToast('Already on latest snapshot for this selection');
         }
       } catch (error: unknown) {
         if (manual) {
@@ -235,25 +310,27 @@ export default function App() {
         if (manual) setCheckingFeed(false);
       }
     },
-    [applySnapshot, showToast, snapshotSignature]
+    [applySnapshot, selectedDate, showToast, snapshotSignature]
   );
 
   useEffect(() => {
     let active = true;
+    setLoadingData(true);
+    setDataError('');
 
-    fetchInterferenceFeed()
+    fetchInterferenceFeed(selectedDate)
       .then((data) => {
         if (!active) return;
         applySnapshot(data);
       })
       .catch((error: unknown) => {
-        if (active) {
-          setDataError(
-            error instanceof Error
-              ? error.message
-              : 'Could not load interference data.'
-          );
-        }
+        if (!active) return;
+        setHexes([]);
+        setDataError(
+          error instanceof Error
+            ? error.message
+            : 'Could not load interference data.'
+        );
       })
       .finally(() => {
         if (active) setLoadingData(false);
@@ -262,9 +339,10 @@ export default function App() {
     return () => {
       active = false;
     };
-  }, [applySnapshot]);
+  }, [applySnapshot, selectedDate]);
 
   useEffect(() => {
+    if (selectedDate !== 'latest') return;
     const intervalId = window.setInterval(() => {
       if (document.visibilityState === 'visible') {
         void checkForUpdates(false);
@@ -274,12 +352,13 @@ export default function App() {
     return () => {
       window.clearInterval(intervalId);
     };
-  }, [checkForUpdates]);
+  }, [checkForUpdates, selectedDate]);
 
   const resetMap = useCallback(() => {
     setRoute(null);
     setStops([]);
     setSelectedCellId(null);
+    setSelectedWaypointIdx(null);
     setRouteError('');
     setFocusTarget(null);
     setFromCode('DEL');
@@ -287,6 +366,7 @@ export default function App() {
     setToCode('BOM');
     setCorridorKm(150);
     setBasemap('street');
+    setSelectedDate('latest');
     setVisibleSeverities({ y: true, r: true, p: true });
     setResetNonce((n) => n + 1);
     const url = new URL(window.location.href);
@@ -295,6 +375,7 @@ export default function App() {
     url.searchParams.set('to', 'BOM');
     url.searchParams.set('corridor', '150');
     url.searchParams.set('map', 'street');
+    url.searchParams.delete('date');
     window.history.replaceState({}, '', url.toString());
     showToast('Map reset to worldwide view');
   }, [showToast]);
@@ -402,13 +483,13 @@ export default function App() {
     setRouteError('');
   }
 
-  function handleSelectStopRole(role: 'from' | 'to', airport: Airport) {
+  function handleSelectStopRole(role: 'from' | 'to', waypoint: RouteWaypoint) {
     if (role === 'from') {
-      setFromCode(airport.iata_code);
-      showToast(`Set FROM to ${airport.iata_code}`);
+      setFromCode(waypoint.id);
+      showToast(`Set FROM to ${waypoint.id}`);
     } else {
-      setToCode(airport.iata_code);
-      showToast(`Set TO to ${airport.iata_code}`);
+      setToCode(waypoint.id);
+      showToast(`Set TO to ${waypoint.id}`);
     }
     setRouteError('');
   }
@@ -423,6 +504,11 @@ export default function App() {
     else url.searchParams.delete('to');
     url.searchParams.set('corridor', String(c));
     url.searchParams.set('map', basemap);
+    if (selectedDate && selectedDate !== 'latest') {
+      url.searchParams.set('date', selectedDate);
+    } else {
+      url.searchParams.delete('date');
+    }
     window.history.replaceState({}, '', url.toString());
   }
 
@@ -452,6 +538,7 @@ export default function App() {
     setToCode(endCode);
     setRouteError('');
     setSelectedCellId(null);
+    setSelectedWaypointIdx(null);
     setLoadingRoute(true);
 
     try {
@@ -473,12 +560,13 @@ export default function App() {
         throw new Error(`Destination airport "${endCode}" was not found.`);
       }
 
-      const resolvedStops = via ? [from, via, to] : [from, to];
-      const uniqueCodes = new Set(resolvedStops.map((s) => s.iata_code));
-      if (uniqueCodes.size < resolvedStops.length) {
+      const resolvedAirports = via ? [from, via, to] : [from, to];
+      const uniqueCodes = new Set(resolvedAirports.map((s) => s.iata_code));
+      if (uniqueCodes.size < resolvedAirports.length) {
         throw new Error('Select distinct airports for each stop.');
       }
 
+      const resolvedStops = resolvedAirports.map(airportToWaypoint);
       setStops(resolvedStops);
       setRoute(multiLegRoute(resolvedStops));
       setSummaryOpen(true);
@@ -505,6 +593,50 @@ export default function App() {
     }
   }
 
+  async function applyWaypointSequence(rawText: string) {
+    setRouteError('');
+    setSelectedCellId(null);
+    setSelectedWaypointIdx(null);
+    setLoadingRoute(true);
+
+    try {
+      const { waypoints, unresolved } = await parseWaypointInput(rawText);
+      if (waypoints.length < 2) {
+        throw new Error(
+          unresolved.length
+            ? `Could not resolve: ${unresolved.join(', ')}. Include lat, lon or valid airport codes.`
+            : 'Provide at least 2 waypoints with coordinates or known airport codes.'
+        );
+      }
+
+      if (unresolved.length > 0) {
+        showToast(`Skipped unresolved: ${unresolved.join(', ')}`);
+      }
+
+      setStops(waypoints);
+      setRoute(multiLegRoute(waypoints));
+      setSummaryOpen(true);
+      setWaypointsOpen(true);
+      showToast(`Plotted ${waypoints.length} waypoints`);
+    } catch (error) {
+      setRouteError(
+        error instanceof Error ? error.message : 'Unable to parse waypoints.'
+      );
+    } finally {
+      setLoadingRoute(false);
+    }
+  }
+
+  function focusWaypoint(wp: RouteWaypoint, idx: number) {
+    setSelectedWaypointIdx(idx);
+    setFocusTarget((prev) => ({
+      lat: wp.latitude_deg,
+      lon: wp.longitude_deg,
+      zoom: 7,
+      nonce: (prev?.nonce ?? 0) + 1,
+    }));
+  }
+
   function focusHex(hex: InterferenceHex) {
     const center = hexCentroid(hex);
     if (!center) return;
@@ -521,22 +653,29 @@ export default function App() {
     setRoute(null);
     setStops([]);
     setSelectedCellId(null);
+    setSelectedWaypointIdx(null);
     setRouteError('');
     showToast('Active route cleared');
   }
 
   function exportReport(format: 'json' | 'csv') {
     if (!routeAnalysis) return;
-    const stopSummary = routeAnalysis.waypoints.map((w) => w.iata_code).join('->');
+    const stopSummary = routeAnalysis.waypoints.map((w) => w.id).join('->');
     const timestamp = new Date().toISOString();
 
     if (format === 'json') {
       const payload = {
         exportedAt: timestamp,
+        dataDate: historyDate || selectedDate,
         route: stopSummary,
-        waypoints: routeAnalysis.waypoints.map((w) => ({
-          iata: w.iata_code,
+        waypoints: routeAnalysis.waypoints.map((w, i) => ({
+          seq: i + 1,
+          id: w.id,
           name: w.name,
+          kind: w.kind,
+          airway: w.airway,
+          fir: w.fir,
+          etaUtc: w.etaUtc,
           lat: w.latitude_deg,
           lon: w.longitude_deg,
         })),
@@ -621,8 +760,8 @@ export default function App() {
           <div className="topbar-status">
             <span className="status-dot" />
             {stops.length >= 2
-              ? `Route: ${stops.map((s) => s.iata_code).join(' → ')}`
-              : 'Worldwide view'}
+              ? `Route: ${stops[0].id} → ${stops[stops.length - 1].id} (${stops.length} pts)`
+              : `Worldwide · ${selectedDate === 'latest' ? 'Latest' : selectedDate}`}
           </div>
 
           <button
@@ -898,6 +1037,76 @@ export default function App() {
             </div>
           )}
 
+          <div className="panel-divider" />
+
+          <section className="waypoints-section">
+            <div className="collapsible-header">
+              <button
+                type="button"
+                className="section-toggle-btn"
+                onClick={() => setWaypointsOpen((o) => !o)}
+                aria-expanded={waypointsOpen}
+              >
+                <MapPin size={14} />
+                <h3>Flight waypoints ({stops.length})</h3>
+                {waypointsOpen ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
+              </button>
+
+              {waypointInput && (
+                <button
+                  type="button"
+                  className="copy-link-btn"
+                  onClick={() => setWaypointInput('')}
+                  title="Clear waypoint input"
+                >
+                  <span>Clear</span>
+                </button>
+              )}
+            </div>
+
+            {waypointsOpen && (
+              <>
+                <textarea
+                  className="waypoint-textarea"
+                  rows={3}
+                  value={waypointInput}
+                  onChange={(e) => setWaypointInput(e.target.value)}
+                  placeholder="ID, lat, lon, airway, fir, eta (one per line or JSON)"
+                />
+                <button
+                  type="button"
+                  className="waypoint-apply-btn"
+                  disabled={loadingRoute || !waypointInput.trim()}
+                  onClick={() => void applyWaypointSequence(waypointInput)}
+                >
+                  Plot waypoints
+                </button>
+
+                {stops.length > 0 && (
+                  <div className="waypoint-list" role="list">
+                    {stops.map((wp, idx) => (
+                      <button
+                        key={`${wp.id}-${idx}`}
+                        type="button"
+                        className={`waypoint-row ${selectedWaypointIdx === idx ? 'selected' : ''}`}
+                        onClick={() => focusWaypoint(wp, idx)}
+                      >
+                        <span className="wp-seq">{idx + 1}</span>
+                        <span className="wp-id">{wp.id}</span>
+                        <span className="wp-meta">
+                          {[wp.airway, wp.fir, wp.etaUtc]
+                            .filter(Boolean)
+                            .join(' · ') ||
+                            `${wp.latitude_deg.toFixed(1)}, ${wp.longitude_deg.toFixed(1)}`}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </>
+            )}
+          </section>
+
           {routeAnalysis && stops.length >= 2 && (
             <section className="route-summary-card">
               <div className="collapsible-header">
@@ -1069,8 +1278,8 @@ export default function App() {
                 onClick={() => setFeedOpen((o) => !o)}
                 aria-expanded={feedOpen}
               >
-                <Crosshair size={15} />
-                <h3>Data feed</h3>
+                <Calendar size={14} />
+                <h3>Data feed &amp; date (UTC)</h3>
                 {feedOpen ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
               </button>
 
@@ -1088,6 +1297,37 @@ export default function App() {
 
             {feedOpen && (
               <>
+                <div
+                  className="date-picker-grid"
+                  role="group"
+                  aria-label="Interference date (up to 5 previous UTC days)"
+                >
+                  <button
+                    type="button"
+                    className={`date-pill ${selectedDate === 'latest' ? 'active' : ''}`}
+                    onClick={() => {
+                      setSelectedDate('latest');
+                      void loadDateSnapshot('latest', true);
+                    }}
+                  >
+                    Latest
+                  </button>
+                  {recentDates.map((d, idx) => (
+                    <button
+                      key={d}
+                      type="button"
+                      className={`date-pill ${selectedDate === d ? 'active' : ''}`}
+                      onClick={() => {
+                        setSelectedDate(d);
+                        void loadDateSnapshot(d, true);
+                      }}
+                      title={`${d} (${idx + 1}d ago UTC)`}
+                    >
+                      {d.slice(5)}
+                    </button>
+                  ))}
+                </div>
+
                 {loadingData ? (
                   <div className="skeleton-stack" aria-label="Loading feed statistics">
                     <div className="skeleton-line wide" />
@@ -1163,9 +1403,15 @@ export default function App() {
           {route && stops.length >= 2 && (
             <div className="route-chip">
               <Plane size={14} />
-              <strong>{stops.map((s) => s.iata_code).join(' → ')}</strong>
+              <strong>
+                {stops.length <= 4
+                  ? stops.map((s) => s.id).join(' → ')
+                  : `${stops[0].id} → ${stops[stops.length - 1].id}`}
+              </strong>
               <span>
-                {stops[0].name} to {stops[stops.length - 1].name}
+                {stops.length > 4
+                  ? `${stops.length} waypoints`
+                  : `${stops[0].name ?? stops[0].id} to ${stops[stops.length - 1].name ?? stops[stops.length - 1].id}`}
                 {routeAnalysis
                   ? ` · ${routeAnalysis.distanceKm.toLocaleString()} km · ${totalNearby} cells`
                   : ''}
