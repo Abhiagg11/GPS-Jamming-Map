@@ -1,4 +1,3 @@
-export type SeverityCode = 'g' | 'y' | 'r' | 'p' | 'purple';
 export type ActiveSeverity = 'y' | 'r' | 'p';
 
 export interface Airport {
@@ -6,43 +5,32 @@ export interface Airport {
   name: string;
   latitude_deg: number;
   longitude_deg: number;
-  type: string;
-  scheduled_service: string;
-  iso_country: string;
+  iso_country?: string;
+  municipality?: string;
+}
+
+export interface RouteWaypoint {
+  id: string;
+  name?: string;
+  latitude_deg: number;
+  longitude_deg: number;
+  kind: 'airport' | 'fix' | 'coord';
+  airway?: string;
+  fir?: string;
+  etaUtc?: string;
 }
 
 export interface InterferenceHex {
   h: string;
-  g: number; // unaffected aircraft
-  b: number; // affected aircraft
-  p: number; // affected share, percent
-  c: string; // provider colour class
-  poly: [number, number][]; // [latitude, longitude]
+  c?: string | null;
+  b?: number | null;
+  g?: number | null;
+  p?: number | null;
+  poly: [number, number][];
 }
 
 export interface InterferenceResponse {
   history_date?: string;
   updated?: string;
-  attribution?: string;
-  hexes: InterferenceHex[];
-}
-
-export interface RouteHotspot {
-  hex: InterferenceHex;
-  severity: ActiveSeverity;
-  minDistanceKm: number;
-  score: number;
-}
-
-export interface RouteAnalysis {
-  waypoints: Airport[];
-  distanceKm: number;
-  corridorKm: number;
-  nearbyHexes: InterferenceHex[];
-  hotspots: RouteHotspot[];
-  moderateCount: number;
-  highCount: number;
-  veryHighCount: number;
-  maxSeverity: ActiveSeverity | null;
-  hottestHex: InterferenceHex | null;
+  hexes?: InterferenceHex[];
 }
