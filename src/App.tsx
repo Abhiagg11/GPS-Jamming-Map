@@ -12,7 +12,6 @@ import {
   Flame,
   Layers,
   LoaderCircle,
-  MapPin,
   Moon,
   Plane,
   RadioTower,
@@ -33,7 +32,6 @@ import {
   multiLegRoute,
   normalizeSeverity,
 } from './lib/route';
-import { parseWaypointInput } from './lib/waypoints';
 import type {
   ActiveSeverity,
   Airport,
@@ -222,8 +220,6 @@ export default function App() {
   const [basemap, setBasemap] = useState<BasemapStyle>(initial.basemap);
   const [selectedDate, setSelectedDate] = useState<string>(initial.selectedDate);
   const [mobilePanelOpen, setMobilePanelOpen] = useState(true);
-
-  const [waypointsOpen, setWaypointsOpen] = useState(true);
   const [summaryOpen, setSummaryOpen] = useState(true);
   const [legendOpen, setLegendOpen] = useState(true);
   const [feedOpen, setFeedOpen] = useState(true);
@@ -232,8 +228,6 @@ export default function App() {
   const [viaCode, setViaCode] = useState(initial.via);
   const [toCode, setToCode] = useState(initial.to);
   const [corridorKm, setCorridorKm] = useState(initial.corridor);
-
-  const [waypointInput, setWaypointInput] = useState('');
   const [fromSuggestions, setFromSuggestions] = useState<Airport[]>([]);
   const [viaSuggestions, setViaSuggestions] = useState<Airport[]>([]);
   const [toSuggestions, setToSuggestions] = useState<Airport[]>([]);
@@ -241,9 +235,6 @@ export default function App() {
   const [stops, setStops] = useState<RouteWaypoint[]>([]);
   const [route, setRoute] = useState<[number, number][] | null>(null);
   const [selectedCellId, setSelectedCellId] = useState<string | null>(null);
-  const [selectedWaypointIdx, setSelectedWaypointIdx] = useState<number | null>(
-    null
-  );
   const [copiedLink, setCopiedLink] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
@@ -431,7 +422,6 @@ export default function App() {
     setRoute(null);
     setStops([]);
     setSelectedCellId(null);
-    setSelectedWaypointIdx(null);
     setRouteError('');
     setFocusTarget(null);
     setFromCode('DEL');
@@ -611,7 +601,6 @@ export default function App() {
     setToCode(endCode);
     setRouteError('');
     setSelectedCellId(null);
-    setSelectedWaypointIdx(null);
     setLoadingRoute(true);
 
     try {
@@ -666,50 +655,6 @@ export default function App() {
     }
   }
 
-  async function applyWaypointSequence(rawText: string) {
-    setRouteError('');
-    setSelectedCellId(null);
-    setSelectedWaypointIdx(null);
-    setLoadingRoute(true);
-
-    try {
-      const { waypoints, unresolved } = await parseWaypointInput(rawText);
-      if (waypoints.length < 2) {
-        throw new Error(
-          unresolved.length
-            ? `Could not resolve: ${unresolved.join(', ')}. Include lat, lon or valid airport codes.`
-            : 'Provide at least 2 waypoints with coordinates or known airport codes.'
-        );
-      }
-
-      if (unresolved.length > 0) {
-        showToast(`Skipped unresolved: ${unresolved.join(', ')}`);
-      }
-
-      setStops(waypoints);
-      setRoute(multiLegRoute(waypoints));
-      setSummaryOpen(true);
-      setWaypointsOpen(true);
-      showToast(`Plotted ${waypoints.length} waypoints`);
-    } catch (error) {
-      setRouteError(
-        error instanceof Error ? error.message : 'Unable to parse waypoints.'
-      );
-    } finally {
-      setLoadingRoute(false);
-    }
-  }
-
-  function focusWaypoint(wp: RouteWaypoint, idx: number) {
-    setSelectedWaypointIdx(idx);
-    setFocusTarget((prev) => ({
-      lat: wp.latitude_deg,
-      lon: wp.longitude_deg,
-      zoom: 7,
-      nonce: (prev?.nonce ?? 0) + 1,
-    }));
-  }
-
   function focusHex(hex: InterferenceHex) {
     const center = hexCentroid(hex);
     if (!center) return;
@@ -726,7 +671,6 @@ export default function App() {
     setRoute(null);
     setStops([]);
     setSelectedCellId(null);
-    setSelectedWaypointIdx(null);
     setRouteError('');
     showToast('Active route cleared');
   }
@@ -1111,74 +1055,6 @@ export default function App() {
           )}
 
           <div className="panel-divider" />
-
-          <section className="waypoints-section">
-            <div className="collapsible-header">
-              <button
-                type="button"
-                className="section-toggle-btn"
-                onClick={() => setWaypointsOpen((o) => !o)}
-                aria-expanded={waypointsOpen}
-              >
-                <MapPin size={14} />
-                <h3>Flight waypoints ({stops.length})</h3>
-                {waypointsOpen ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
-              </button>
-
-              {waypointInput && (
-                <button
-                  type="button"
-                  className="copy-link-btn"
-                  onClick={() => setWaypointInput('')}
-                  title="Clear waypoint input"
-                >
-                  <span>Clear</span>
-                </button>
-              )}
-            </div>
-
-            {waypointsOpen && (
-              <>
-                <textarea
-                  className="waypoint-textarea"
-                  rows={3}
-                  value={waypointInput}
-                  onChange={(e) => setWaypointInput(e.target.value)}
-                  placeholder="ID, lat, lon, airway, fir, eta (one per line or JSON)"
-                />
-                <button
-                  type="button"
-                  className="waypoint-apply-btn"
-                  disabled={loadingRoute || !waypointInput.trim()}
-                  onClick={() => void applyWaypointSequence(waypointInput)}
-                >
-                  Plot waypoints
-                </button>
-
-                {stops.length > 0 && (
-                  <div className="waypoint-list" role="list">
-                    {stops.map((wp, idx) => (
-                      <button
-                        key={`${wp.id}-${idx}`}
-                        type="button"
-                        className={`waypoint-row ${selectedWaypointIdx === idx ? 'selected' : ''}`}
-                        onClick={() => focusWaypoint(wp, idx)}
-                      >
-                        <span className="wp-seq">{idx + 1}</span>
-                        <span className="wp-id">{wp.id}</span>
-                        <span className="wp-meta">
-                          {[wp.airway, wp.fir, wp.etaUtc]
-                            .filter(Boolean)
-                            .join(' · ') ||
-                            `${wp.latitude_deg.toFixed(1)}, ${wp.longitude_deg.toFixed(1)}`}
-                        </span>
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </>
-            )}
-          </section>
 
           {routeAnalysis && stops.length >= 2 && (
             <section className="route-summary-card">
