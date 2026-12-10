@@ -134,8 +134,8 @@ function buildFallbackSnapshot(dateOption: string): InterferenceResponse {
     g: number,
     p: number
   ): InterferenceHex => {
-    const dLat = 1.1;
-    const dLon = 1.4;
+    const dLat = 1.05;
+    const dLon = 1.35;
     return {
       h,
       c,
@@ -153,21 +153,42 @@ function buildFallbackSnapshot(dateOption: string): InterferenceResponse {
     };
   };
 
+  const seeds: [string, number, number, 'y' | 'r' | 'p', number, number, number][] = [
+    // Persian Gulf & Middle East
+    ['853c1a2bfffffff', 26.2, 50.6, 'r', 44, 16, 73],
+    ['853c1a2dfffffff', 27.8, 49.4, 'p', 62, 10, 86],
+    ['853c18b3fffffff', 25.1, 55.2, 'y', 28, 34, 45],
+    ['853c1a37fffffff', 29.4, 48.1, 'r', 49, 18, 73],
+    ['852da42bfffffff', 33.5, 36.2, 'p', 68, 9, 88],
+    ['852da429fffffff', 34.8, 35.9, 'r', 51, 17, 75],
+    ['852da42dfffffff', 32.1, 35.1, 'y', 31, 33, 48],
+    // Eastern Europe / Black Sea / Baltic
+    ['851e8d67fffffff', 48.2, 37.8, 'p', 74, 7, 91],
+    ['851e8d65fffffff', 45.2, 33.6, 'r', 46, 20, 70],
+    ['851e8d61fffffff', 44.5, 37.9, 'y', 27, 36, 43],
+    ['8511264bfffffff', 55.7, 21.1, 'r', 41, 22, 65],
+    ['85112649fffffff', 59.4, 24.7, 'y', 24, 39, 38],
+    ['8511264dfffffff', 54.7, 20.5, 'p', 59, 11, 84],
+    // South Asia (India & neighbourhood)
+    ['8541892bfffffff', 28.6, 77.2, 'y', 21, 41, 34],
+    ['85418929fffffff', 26.8, 80.9, 'y', 19, 43, 31],
+    ['8541892dfffffff', 19.1, 72.9, 'r', 36, 23, 61],
+    ['8541946bfffffff', 13.1, 80.3, 'y', 23, 38, 38],
+    ['85419469fffffff', 22.6, 88.4, 'y', 17, 45, 27],
+    ['8541946dfffffff', 31.6, 74.9, 'r', 38, 21, 64],
+    // Southeast & East Asia
+    ['8564682bfffffff', 13.7, 100.5, 'y', 20, 42, 32],
+    ['85646829fffffff', 10.8, 106.7, 'y', 18, 44, 29],
+    ['852e692bfffffff', 25.0, 121.5, 'r', 43, 19, 69],
+    ['852e6929fffffff', 31.2, 121.5, 'y', 25, 37, 40],
+  ];
+
   return {
     history_date: effectiveDate,
     updated: new Date().toISOString(),
-    hexes: [
-      makeHex('853c1a2bfffffff', 26.2, 50.6, 'r', 42, 18, 70),
-      makeHex('853c1a2dfffffff', 27.8, 49.5, 'p', 58, 12, 83),
-      makeHex('853c18b3fffffff', 24.9, 54.4, 'y', 29, 35, 45),
-      makeHex('852da42bfffffff', 33.4, 36.2, 'p', 64, 10, 86),
-      makeHex('852da429fffffff', 35.1, 34.8, 'r', 47, 19, 71),
-      makeHex('851e8d67fffffff', 48.2, 37.8, 'p', 71, 8, 90),
-      makeHex('851e8d65fffffff', 46.5, 32.5, 'r', 39, 21, 65),
-      makeHex('8541892bfffffff', 19.1, 72.9, 'y', 18, 44, 29),
-      makeHex('85418929fffffff', 22.5, 75.8, 'y', 22, 40, 35),
-      makeHex('8541946bfffffff', 13.1, 80.3, 'r', 34, 22, 61),
-    ],
+    hexes: seeds.map(([h, lat, lon, c, b, g, p]) =>
+      makeHex(h, lat, lon, c, b, g, p)
+    ),
   };
 }
 
