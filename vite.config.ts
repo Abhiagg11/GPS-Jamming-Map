@@ -4,21 +4,11 @@ import react from '@vitejs/plugin-react';
 export default defineConfig({
   plugins: [react()],
   server: {
-    host: '0.0.0.0',
     proxy: {
-      // The data provider currently restricts browser CORS to its own website.
-      // The development proxy lets this Codespace request the public API safely.
       '/api/interference': {
-        target: 'https://api.gpsinterference.com',
+        target: 'https://api.gpsinterference.com/v1/interference/latest',
         changeOrigin: true,
-        rewrite: () => '/v1/interference/latest',
-        secure: true,
-      },
-      '/api/airports.csv': {
-        target: 'https://raw.githubusercontent.com',
-        changeOrigin: true,
-        rewrite: () => '/davidmegginson/ourairports-data/main/airports.csv',
-        secure: true,
+        rewrite: (path) => path.replace(/^\/api\/interference/, ''),
       },
     },
   },
