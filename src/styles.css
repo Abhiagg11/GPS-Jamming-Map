@@ -1707,3 +1707,39 @@ input:focus-visible {
 .route-summary-card {
   display: none !important;
 }
+
+/* Presentation polish: CSS-only contrast, popup readability & frosted panels */
+.leaflet-overlay-pane svg path.leaflet-interactive {
+  filter: drop-shadow(0 0 3px rgba(0, 0, 0, 0.78));
+}
+
+.hex-popup {
+  font-size: 13px;
+  line-height: 1.45;
+  padding: 4px 2px;
+}
+
+.hex-popup strong {
+  font-size: 14px;
+  display: block;
+  margin-bottom: 6px;
+}
+
+.hex-popup-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 14px;
+  margin: 3px 0;
+}
+
+.control-panel,
+.legend-card {
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+.control-panel,
+.legend-card,
+.app-shell {
+  transition: background-color 180ms ease, color 180ms ease, border-color 180ms ease;
+}
