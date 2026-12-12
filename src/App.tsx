@@ -219,8 +219,7 @@ export default function App() {
   const [darkMode, setDarkMode] = useState(initial.dark);
   const [basemap, setBasemap] = useState<BasemapStyle>(initial.basemap);
   const [selectedDate, setSelectedDate] = useState<string>(initial.selectedDate);
-  const [mobilePanelOpen, setMobilePanelOpen] = useState(true);
-  const [summaryOpen, setSummaryOpen] = useState(true);
+  const [mobilePanelOpen, setMobilePanelOpen] = useState(true);  const [summaryOpen, setSummaryOpen] = useState(true);
   const [legendOpen, setLegendOpen] = useState(true);
   const [feedOpen, setFeedOpen] = useState(true);
 
@@ -530,6 +529,67 @@ export default function App() {
     if (stops.length < 2 || !route) return null;
     return analyzeRouteInterference(stops, route, hexes, corridorKm);
   }, [stops, route, hexes, corridorKm]);
+
+  const [incidentAreaName, setIncidentAreaName] = useState<string>("");
+
+  useEffect(() => {
+    const topSpot = routeAnalysis?.hotspots?.[0];
+    const center = topSpot ? hexCentroid(topSpot.hex) : null;
+    if (!routeAnalysis || !center) {
+      setIncidentAreaName("");
+      return;
+    }
+
+    const kmBetween = (a: [number, number], b: [number, number]) => {
+      const toRad = (deg: number) => (deg * Math.PI) / 180;
+      const dLat = toRad(b[0] - a[0]);
+      const dLon = toRad(b[1] - a[1]);
+      const h =
+        Math.sin(dLat / 2) ** 2 +
+        Math.cos(toRad(a[0])) * Math.cos(toRad(b[0])) * Math.sin(dLon / 2) ** 2;
+      return 6371 * 2 * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h));
+    };
+
+    const nearestStop = stops.reduce<{ label: string; dist: number } | null>((best, st) => {
+      const d = kmBetween(center, [st.latitude_deg, st.longitude_deg]);
+      const name = st.fir ? `FIR ${st.fir}` : st.name || st.id;
+      if (!best || d < best.dist) return { label: name, dist: d };
+      return best;
+    }, null);
+
+    const fallbackArea = nearestStop ? nearestStop.label : stops.map((s) => s.id).join("–");
+    setIncidentAreaName(fallbackArea);
+
+    const controller = new AbortController();
+    const url = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${center[0].toFixed(4)}&lon=${center[1].toFixed(4)}&zoom=6&addressdetails=1`;
+
+    fetch(url, {
+      signal: controller.signal,
+      headers: { Accept: "application/json" },
+    })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!data || controller.signal.aborted) return;
+        const addr = data.address || {};
+        const place =
+          addr.state_district ||
+          addr.county ||
+          addr.state ||
+          addr.region ||
+          addr.country ||
+          (typeof data.display_name === "string"
+            ? data.display_name.split(",").slice(0, 2).join(",").trim()
+            : "");
+        if (place) {
+          setIncidentAreaName(place);
+        }
+      })
+      .catch(() => {
+        // Keep nearest FIR/stop fallback on network or abort errors
+      });
+
+    return () => controller.abort();
+  }, [routeAnalysis, stops]);
 
   const highlightedCellIds = useMemo(() => {
     if (!routeAnalysis) return undefined;
@@ -1058,13 +1118,8 @@ export default function App() {
 
           {routeAnalysis && stops.length >= 2 && totalNearby > 0 && (() => {
             const routePath = stops.map((s) => s.id).join(" → ");
-            const topSpot = routeAnalysis.hotspots[0];
-            const center = topSpot ? hexCentroid(topSpot.hex) : null;
-            const areaCoord = center
-              ? ` around ${center[0].toFixed(2)}°N, ${center[1].toFixed(2)}°E`
-              : "";
-            const areaDist = topSpot ? ` (${topSpot.minDistanceKm} km from route)` : "";
-            const copyText = `Incident area: Route ${routePath} had GNSS interference in ${totalNearby} cell(s) within ${routeAnalysis.corridorKm} km${areaCoord}${areaDist} (peak: ${severityLabel(routeAnalysis.maxSeverity)}).`;
+            const areaLabel = incidentAreaName || stops.map((s) => s.id).join("–");
+            const copyText = `Incident area: Route ${routePath} experienced GNSS interference in the ${areaLabel} area (${totalNearby} cell(s) within ${routeAnalysis.corridorKm} km, peak severity: ${severityLabel(routeAnalysis.maxSeverity)}).`;
 
             return (
               <section className="incident-area-card" aria-label="Incident affected area">
@@ -1082,17 +1137,11 @@ export default function App() {
                   </button>
                 </div>
                 <p>
-                  Route <b>{routePath}</b> was affected in <b>{totalNearby}</b>{" "}
+                  Route <b>{routePath}</b> was affected around{" "}
+                  <b>{areaLabel}</b> ({totalNearby}{" "}
                   cell{totalNearby === 1 ? "" : "s"} within{" "}
-                  <b>{routeAnalysis.corridorKm} km</b>
-                  {center && (
-                    <>
-                      {" "}
-                      near <b>{center[0].toFixed(2)}°N, {center[1].toFixed(2)}°E</b>
-                    </>
-                  )}
-                  {topSpot && <> ({topSpot.minDistanceKm} km off-track)</>}. Peak
-                  severity: <b>{severityLabel(routeAnalysis.maxSeverity)}</b>.
+                  {routeAnalysis.corridorKm} km · peak:{" "}
+                  <b>{severityLabel(routeAnalysis.maxSeverity)}</b>).
                 </p>
               </section>
             );
