@@ -1743,3 +1743,38 @@ input:focus-visible {
 .app-shell {
   transition: background-color 180ms ease, color 180ms ease, border-color 180ms ease;
 }
+
+/* Incident briefing block for position-loss investigation */
+.incident-briefing {
+  margin-top: 10px;
+  padding: 9px 10px;
+  border-radius: 8px;
+  border: 1px solid rgba(237, 73, 63, 0.32);
+  background: rgba(237, 73, 63, 0.08);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.incident-briefing-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 5px;
+  font-weight: 600;
+}
+
+.incident-briefing p {
+  margin: 0;
+  opacity: 0.92;
+}
+
+.incident-copy-btn {
+  padding: 2px 7px;
+  font-size: 11px;
+  border-radius: 5px;
+  border: 1px solid currentColor;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
