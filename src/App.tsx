@@ -1056,6 +1056,48 @@ export default function App() {
 
           <div className="panel-divider" />
 
+          {routeAnalysis && stops.length >= 2 && totalNearby > 0 && (() => {
+            const routePath = stops.map((s) => s.id).join(" → ");
+            const topSpot = routeAnalysis.hotspots[0];
+            const center = topSpot ? hexCentroid(topSpot.hex) : null;
+            const areaCoord = center
+              ? ` around ${center[0].toFixed(2)}°N, ${center[1].toFixed(2)}°E`
+              : "";
+            const areaDist = topSpot ? ` (${topSpot.minDistanceKm} km from route)` : "";
+            const copyText = `Incident area: Route ${routePath} had GNSS interference in ${totalNearby} cell(s) within ${routeAnalysis.corridorKm} km${areaCoord}${areaDist} (peak: ${severityLabel(routeAnalysis.maxSeverity)}).`;
+
+            return (
+              <section className="incident-area-card" aria-label="Incident affected area">
+                <div className="incident-area-top">
+                  <strong>Incident analysis</strong>
+                  <button
+                    type="button"
+                    className="incident-area-copy"
+                    onClick={() => {
+                      void navigator.clipboard?.writeText(copyText);
+                      showToast("Incident area copied");
+                    }}
+                  >
+                    Copy
+                  </button>
+                </div>
+                <p>
+                  Route <b>{routePath}</b> was affected in <b>{totalNearby}</b>{" "}
+                  cell{totalNearby === 1 ? "" : "s"} within{" "}
+                  <b>{routeAnalysis.corridorKm} km</b>
+                  {center && (
+                    <>
+                      {" "}
+                      near <b>{center[0].toFixed(2)}°N, {center[1].toFixed(2)}°E</b>
+                    </>
+                  )}
+                  {topSpot && <> ({topSpot.minDistanceKm} km off-track)</>}. Peak
+                  severity: <b>{severityLabel(routeAnalysis.maxSeverity)}</b>.
+                </p>
+              </section>
+            );
+          })()}
+
           {routeAnalysis && stops.length >= 2 && (
             <section className="route-summary-card">
               <div className="collapsible-header">
@@ -1082,49 +1124,6 @@ export default function App() {
 
               {summaryOpen && (
                 <>
-                  {totalNearby > 0 && (
-                      <div className="incident-briefing">
-                        <div className="incident-briefing-head">
-                          <span>Incident investigation note</span>
-                          <button
-                            type="button"
-                            className="incident-copy-btn"
-                            onClick={() => {
-                              const routeLabel = stops.map((s) => s.id).join(" → ");
-                              const windowLabel = [
-                                historyDate || selectedDate || "latest",
-                                updatedAt ? `updated ${updatedAt}` : null,
-                              ]
-                                .filter(Boolean)
-                                .join(" · ");
-                              const peakCell = routeAnalysis.hottestHex
-                                ? ` Peak cell ${routeAnalysis.hottestHex.h} (${Number(routeAnalysis.hottestHex.p || 0).toFixed(0)}% affected aircraft).`
-                                : "";
-                              const text = `Route ${routeLabel} passes within ${routeAnalysis.corridorKm} km of ${totalNearby} active GNSS interference cell(s) (peak: ${severityLabel(routeAnalysis.maxSeverity)}) during the ${windowLabel} UTC feed window.${peakCell} Worth checking alongside flight track / GNSS position-loss logs.`;
-                              void navigator.clipboard?.writeText(text);
-                              showToast("Incident note copied");
-                            }}
-                          >
-                            Copy note
-                          </button>
-                        </div>
-                        <p>
-                          <b>{stops.map((s) => s.id).join(" → ")}</b> intersects{" "}
-                          <b>{totalNearby}</b> active interference cell
-                          {totalNearby === 1 ? "" : "s"} within{" "}
-                          <b>{routeAnalysis.corridorKm} km</b> (peak:{" "}
-                          <b>{severityLabel(routeAnalysis.maxSeverity)}</b>)
-                          {historyDate || selectedDate
-                            ? ` on ${historyDate || selectedDate}`
-                            : ""}
-                          {updatedAt ? ` (feed updated ${updatedAt})` : ""}.
-                          {routeAnalysis.hottestHex
-                            ? ` Highest concentration at ${routeAnalysis.hottestHex.h} (${Number(routeAnalysis.hottestHex.p || 0).toFixed(0)}% affected).`
-                            : ""}
-                        </p>
-                      </div>
-                    )}
-
                     <div className="summary-grid">
                     <div>
                       <small>Total distance</small>

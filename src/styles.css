@@ -1778,3 +1778,35 @@ input:focus-visible {
   color: inherit;
   cursor: pointer;
 }
+
+.incident-area-card {
+  margin: 10px 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(239, 68, 68, 0.35);
+  background: rgba(239, 68, 68, 0.08);
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+.incident-area-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.incident-area-card p {
+  margin: 0;
+}
+
+.incident-area-copy {
+  padding: 2px 8px;
+  font-size: 11px;
+  border-radius: 6px;
+  border: 1px solid currentColor;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
