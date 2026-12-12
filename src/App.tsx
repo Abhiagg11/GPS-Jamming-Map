@@ -1082,7 +1082,50 @@ export default function App() {
 
               {summaryOpen && (
                 <>
-                  <div className="summary-grid">
+                  {totalNearby > 0 && (
+                      <div className="incident-briefing">
+                        <div className="incident-briefing-head">
+                          <span>Incident investigation note</span>
+                          <button
+                            type="button"
+                            className="incident-copy-btn"
+                            onClick={() => {
+                              const routeLabel = stops.map((s) => s.id).join(" → ");
+                              const windowLabel = [
+                                historyDate || selectedDate || "latest",
+                                updatedAt ? `updated ${updatedAt}` : null,
+                              ]
+                                .filter(Boolean)
+                                .join(" · ");
+                              const peakCell = routeAnalysis.hottestHex
+                                ? ` Peak cell ${routeAnalysis.hottestHex.h} (${Number(routeAnalysis.hottestHex.p || 0).toFixed(0)}% affected aircraft).`
+                                : "";
+                              const text = `Route ${routeLabel} passes within ${routeAnalysis.corridorKm} km of ${totalNearby} active GNSS interference cell(s) (peak: ${severityLabel(routeAnalysis.maxSeverity)}) during the ${windowLabel} UTC feed window.${peakCell} Worth checking alongside flight track / GNSS position-loss logs.`;
+                              void navigator.clipboard?.writeText(text);
+                              showToast("Incident note copied");
+                            }}
+                          >
+                            Copy note
+                          </button>
+                        </div>
+                        <p>
+                          <b>{stops.map((s) => s.id).join(" → ")}</b> intersects{" "}
+                          <b>{totalNearby}</b> active interference cell
+                          {totalNearby === 1 ? "" : "s"} within{" "}
+                          <b>{routeAnalysis.corridorKm} km</b> (peak:{" "}
+                          <b>{severityLabel(routeAnalysis.maxSeverity)}</b>)
+                          {historyDate || selectedDate
+                            ? ` on ${historyDate || selectedDate}`
+                            : ""}
+                          {updatedAt ? ` (feed updated ${updatedAt})` : ""}.
+                          {routeAnalysis.hottestHex
+                            ? ` Highest concentration at ${routeAnalysis.hottestHex.h} (${Number(routeAnalysis.hottestHex.p || 0).toFixed(0)}% affected).`
+                            : ""}
+                        </p>
+                      </div>
+                    )}
+
+                    <div className="summary-grid">
                     <div>
                       <small>Total distance</small>
                       <b>{routeAnalysis.distanceKm.toLocaleString()} km</b>
@@ -1146,46 +1189,6 @@ export default function App() {
                         </div>
                       )}
 
-                      <div className="incident-briefing">
-                        <div className="incident-briefing-head">
-                          <span>Incident investigation note</span>
-                          <button
-                            type="button"
-                            className="incident-copy-btn"
-                            onClick={() => {
-                              const routeLabel = stops.map((s) => s.id).join(" → ");
-                              const windowLabel = [
-                                historyDate || selectedDate || "latest",
-                                updatedAt ? `updated ${updatedAt}` : null,
-                              ]
-                                .filter(Boolean)
-                                .join(" · ");
-                              const peakCell = routeAnalysis.hottestHex
-                                ? ` Peak cell ${routeAnalysis.hottestHex.h} (${Number(routeAnalysis.hottestHex.p || 0).toFixed(0)}% affected aircraft).`
-                                : "";
-                              const text = `Route ${routeLabel} passes within ${routeAnalysis.corridorKm} km of ${totalNearby} active GNSS interference cell(s) (peak: ${severityLabel(routeAnalysis.maxSeverity)}) during the ${windowLabel} UTC feed window.${peakCell} Worth checking alongside flight track / GNSS position-loss logs.`;
-                              void navigator.clipboard?.writeText(text);
-                              showToast("Incident note copied");
-                            }}
-                          >
-                            Copy note
-                          </button>
-                        </div>
-                        <p>
-                          <b>{stops.map((s) => s.id).join(" → ")}</b> intersects{" "}
-                          <b>{totalNearby}</b> active interference cell
-                          {totalNearby === 1 ? "" : "s"} within{" "}
-                          <b>{routeAnalysis.corridorKm} km</b> (peak:{" "}
-                          <b>{severityLabel(routeAnalysis.maxSeverity)}</b>)
-                          {historyDate || selectedDate
-                            ? ` on ${historyDate || selectedDate}`
-                            : ""}
-                          {updatedAt ? ` (feed updated ${updatedAt})` : ""}.
-                          {routeAnalysis.hottestHex
-                            ? ` Highest concentration at ${routeAnalysis.hottestHex.h} (${Number(routeAnalysis.hottestHex.p || 0).toFixed(0)}% affected).`
-                            : ""}
-                        </p>
-                      </div>
                     </>
                   ) : (
                     <div className="clear-corridor-note">
