@@ -94,10 +94,28 @@ function MapController({
   }, [map, resetNonce]);
 
   useEffect(() => {
-    const syncSize = () => map.invalidateSize({ animate: false });
-    syncSize();
-    const timer = window.setTimeout(syncSize, 260);
-    return () => window.clearTimeout(timer);
+    let rafId = 0;
+    let stopTimer = 0;
+    const durationMs = 280;
+    const start = performance.now();
+
+    const tick = (now: number) => {
+      map.invalidateSize({ animate: false, pan: false });
+      if (now - start < durationMs) {
+        rafId = window.requestAnimationFrame(tick);
+      }
+    };
+
+    map.invalidateSize({ animate: false, pan: false });
+    rafId = window.requestAnimationFrame(tick);
+    stopTimer = window.setTimeout(() => {
+      map.invalidateSize({ animate: false, pan: false });
+    }, durationMs + 30);
+
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      window.clearTimeout(stopTimer);
+    };
   }, [map, desktopPanelOpen]);
 
   return null;

@@ -2286,3 +2286,25 @@ input:focus-visible {
   width: 100%;
   height: 100%;
 }
+
+
+/* smooth-sidebar-transition */
+.control-panel {
+  transition: width 0.26s cubic-bezier(0.22, 1, 0.36, 1), min-width 0.26s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.16s ease;
+  will-change: width, opacity;
+}
+
+.control-panel.is-desktop-collapsed > * {
+  opacity: 0;
+  transition: opacity 0.12s ease;
+  pointer-events: none;
+}
+
+.control-panel.is-desktop-open > * {
+  opacity: 1;
+  transition: opacity 0.18s ease 0.08s;
+}
+
+.map-reopen-sidebar-btn {
+  transition: opacity 0.2s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.16s ease, border-color 0.16s ease;
+}
