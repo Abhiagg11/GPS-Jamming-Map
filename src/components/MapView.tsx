@@ -277,52 +277,27 @@ export default function MapView({
           pathOptions={{
             color: isDarkSurface ? '#60a5fa' : '#2563eb',
             weight: 1,
-            opacity: 0.36,
-            dashArray: '5 5',
+            opacity: 0.42,
             fillColor: isDarkSurface ? '#3b82f6' : '#2563eb',
-            fillOpacity: 0.055,
+            fillOpacity: 0.07,
             interactive: false,
           }}
         />
       )}
 
       {route && (
-        <>
-          <Polyline
-            positions={route}
-            pathOptions={{
-              color: isDarkSurface ? '#38bdf8' : '#2563eb',
-              weight: 8.5,
-              opacity: isDarkSurface ? 0.22 : 0.16,
-              lineCap: 'round',
-              lineJoin: 'round',
-              interactive: false,
-            }}
-          />
-          <Polyline
-            positions={route}
-            pathOptions={{
-              color: isDarkSurface ? '#7dd3fc' : '#1d4ed8',
-              weight: 2.8,
-              opacity: 0.96,
-              lineCap: 'round',
-              lineJoin: 'round',
-              interactive: false,
-            }}
-          />
-          <Polyline
-            positions={route}
-            pathOptions={{
-              color: isDarkSurface ? '#e0f2fe' : '#93c5fd',
-              weight: 2,
-              opacity: 0.72,
-              dashArray: '4 14',
-              lineCap: 'round',
-              className: 'route-flow-line',
-              interactive: false,
-            }}
-          />
-        </>
+        <Polyline
+          positions={route}
+          pathOptions={{
+            color: isDarkSurface ? '#7dd3fc' : '#1d4ed8',
+            weight: 2.6,
+            opacity: 0.95,
+            dashArray: '7 7',
+            lineCap: 'round',
+            lineJoin: 'round',
+            interactive: false,
+          }}
+        />
       )}
 
       {legMidpoints.map((leg) => (
@@ -362,15 +337,6 @@ export default function MapView({
               ? '#d97706'
               : '#38bdf8';
 
-        const nextStop = stops[idx + 1];
-        const prevStop = stops[idx - 1];
-        let labelDir: 'top' | 'bottom' = 'top';
-        if (isFirst && nextStop) {
-          labelDir = nextStop.latitude_deg >= stop.latitude_deg ? 'bottom' : 'top';
-        } else if (isLast && prevStop) {
-          labelDir = prevStop.latitude_deg >= stop.latitude_deg ? 'bottom' : 'top';
-        }
-        const labelOffset: [number, number] = labelDir === 'bottom' ? [0, 10] : [0, -10];
         const badgeClass = isFirst
           ? 'route-node-badge is-origin'
           : isLast
@@ -392,8 +358,8 @@ export default function MapView({
             {isMajorNode ? (
               <Tooltip
                 permanent
-                direction={labelDir}
-                offset={labelOffset}
+                direction="right"
+                offset={[10, 0]}
                 className={badgeClass}
               >
                 {stop.id}
