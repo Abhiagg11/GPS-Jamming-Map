@@ -234,6 +234,7 @@ export default function MapView({
           key={`esri-topo-${darkMode ? 'dark' : 'light'}`}
           attribution="Tiles &copy; Esri, HERE, Garmin, Intermap, increment P Corp., GEBCO, USGS, FAO, NPS, NRCAN, GeoBase, IGN, Kadaster NL, Ordnance Survey, Esri Japan, METI, Esri China (Hong Kong), and the GIS User Community"
           url="https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}"
+            className="topo-tile-layer"
           maxZoom={18}
         />
       ) : darkMode ? (
@@ -248,6 +249,7 @@ export default function MapView({
             key="esri-dark-reference"
             attribution=""
             url="https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}"
+              className="dark-ref-tile-layer"
             maxZoom={16}
           />
         </>

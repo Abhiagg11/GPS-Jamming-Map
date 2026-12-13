@@ -1810,3 +1810,121 @@ input:focus-visible {
   color: inherit;
   cursor: pointer;
 }
+
+
+/* Theme refinement pass */
+.app-shell {
+  background: #f1f5f9;
+  color: #0f172a;
+}
+
+.topbar {
+  background: rgba(255, 255, 255, 0.94);
+  backdrop-filter: blur(10px);
+  border-bottom-color: #dbe3ee;
+}
+
+.control-panel {
+  background: #ffffff;
+  border-color: #dbe3ee;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
+  scrollbar-width: thin;
+  scrollbar-color: #cbd5e1 transparent;
+}
+
+.incident-area-card {
+  margin: 12px 0;
+  padding: 11px 13px;
+  border-radius: 10px;
+  border: 1px solid #fecaca;
+  background: linear-gradient(180deg, #fff5f5 0%, #fef2f2 100%);
+  color: #7f1d1d;
+  font-size: 12.5px;
+  line-height: 1.5;
+  box-shadow: 0 1px 2px rgba(185, 28, 28, 0.06);
+}
+
+.incident-area-top strong {
+  color: #991b1b;
+  font-size: 12px;
+  letter-spacing: 0.01em;
+}
+
+.incident-area-copy {
+  padding: 3px 9px;
+  font-size: 11px;
+  font-weight: 600;
+  border-radius: 6px;
+  border: 1px solid #fca5a5;
+  background: #ffffff;
+  color: #991b1b;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.incident-area-copy:hover {
+  background: #fee2e2;
+  border-color: #f87171;
+}
+
+/* Dark theme refinements */
+.dark-theme {
+  color: #e2e8f0;
+  background: #0b1120;
+}
+
+.dark-theme .topbar {
+  background: rgba(19, 28, 46, 0.92);
+  backdrop-filter: blur(10px);
+  border-bottom-color: #243247;
+}
+
+.dark-theme .control-panel {
+  background: #131c2e;
+  border-color: #243247;
+  box-shadow: 0 10px 28px rgba(2, 6, 23, 0.45);
+  scrollbar-color: #334155 transparent;
+}
+
+.dark-theme .control-panel::-webkit-scrollbar {
+  width: 6px;
+}
+
+.dark-theme .control-panel::-webkit-scrollbar-thumb {
+  background: #334155;
+  border-radius: 999px;
+}
+
+.dark-theme .route-summary-card {
+  background: #192438;
+  border-color: #2b3a52;
+}
+
+.dark-theme .incident-area-card {
+  border-color: rgba(248, 113, 113, 0.35);
+  background: linear-gradient(180deg, rgba(127, 29, 29, 0.28) 0%, rgba(69, 10, 10, 0.36) 100%);
+  color: #fecaca;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+}
+
+.dark-theme .incident-area-top strong {
+  color: #fca5a5;
+}
+
+.dark-theme .incident-area-copy {
+  border-color: rgba(248, 113, 113, 0.45);
+  background: rgba(15, 23, 42, 0.55);
+  color: #fecaca;
+}
+
+.dark-theme .incident-area-copy:hover {
+  background: rgba(239, 68, 68, 0.22);
+  border-color: #f87171;
+}
+
+.dark-theme .dark-ref-tile-layer {
+  filter: brightness(1.35) contrast(1.15);
+}
+
+.dark-theme .topo-tile-layer {
+  filter: brightness(0.76) contrast(1.12) saturate(0.85);
+}

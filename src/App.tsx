@@ -108,12 +108,20 @@ function readInitialParams() {
   const rawDate = (params.get('date') || 'latest').trim();
   const selectedDate = DATE_PARAM_RE.test(rawDate) ? rawDate : 'latest';
   const themeParam = params.get('theme');
+  const savedTheme = localStorage.getItem('gps-monitor-theme');
+  const systemPrefersDark =
+    typeof window !== 'undefined' &&
+    window.matchMedia?.('(prefers-color-scheme: dark)').matches;
   const dark =
     themeParam === 'dark'
       ? true
       : themeParam === 'light'
         ? false
-        : localStorage.getItem('gps-monitor-theme') === 'dark';
+        : savedTheme === 'dark'
+          ? true
+          : savedTheme === 'light'
+            ? false
+            : Boolean(systemPrefersDark);
 
   return { from, via, to, corridor, basemap, selectedDate, dark };
 }
