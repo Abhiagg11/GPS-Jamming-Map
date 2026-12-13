@@ -2006,3 +2006,124 @@ input:focus-visible {
   color: #e2e8f0;
   border: 1px solid #2b3a52;
 }
+
+/* UI Visual Polish Pass: Aviation Ops Typography, Micro-interactions & Card Hierarchy */
+@keyframes status-pulse {
+  0%, 100% {
+    box-shadow: 0 0 0 3px rgba(22, 163, 106, 0.22);
+  }
+  50% {
+    box-shadow: 0 0 0 6px rgba(22, 163, 106, 0.06);
+  }
+}
+
+.status-dot {
+  animation: status-pulse 2.6s ease-in-out infinite;
+}
+
+.summary-grid b,
+.feed-stat strong,
+.hs-meta,
+.date-pill,
+.corridor-pill {
+  font-variant-numeric: tabular-nums;
+}
+
+.suggestion-item strong,
+.hs-cell,
+.airport-popup-tag {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  letter-spacing: 0.02em;
+}
+
+/* Tactile button & chip transitions */
+.preset-chip,
+.corridor-pill,
+.basemap-pill,
+.swap-btn,
+.clear-route-btn,
+.plot-button,
+.focus-hot-btn,
+.export-btn,
+.theme-toggle,
+.hotspot-row,
+.legend-toggle {
+  transition:
+    background-color 0.16s ease,
+    border-color 0.16s ease,
+    color 0.16s ease,
+    transform 0.14s ease,
+    box-shadow 0.16s ease;
+}
+
+.preset-chip:hover,
+.corridor-pill:hover,
+.basemap-pill:hover,
+.theme-toggle:hover,
+.focus-hot-btn:hover,
+.export-btn:hover {
+  transform: translateY(-1px);
+}
+
+.preset-chip:active,
+.corridor-pill:active,
+.basemap-pill:active,
+.plot-button:active {
+  transform: translateY(0);
+}
+
+.plot-button {
+  background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.28);
+}
+
+.plot-button:hover:not(:disabled) {
+  background: linear-gradient(135deg, #1d4ed8 0%, #1e40af 100%);
+  box-shadow: 0 6px 16px rgba(37, 99, 235, 0.36);
+  transform: translateY(-1px);
+}
+
+/* Floating autocomplete dropdown elevation */
+.suggestion-list {
+  border-radius: 10px;
+  border: 1px solid #cbd5e1;
+  box-shadow: 0 12px 28px rgba(15, 23, 42, 0.14);
+  overflow: hidden;
+}
+
+.dark-theme .suggestion-list {
+  background: #172236;
+  border-color: #334155;
+  box-shadow: 0 14px 32px rgba(2, 6, 23, 0.55);
+}
+
+.suggestion-item {
+  padding: 9px 11px;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+}
+
+.suggestion-item:last-child {
+  border-bottom: none;
+}
+
+/* Briefing-style accent on Incident analysis card */
+.incident-area-card {
+  border-left: 3.5px solid #dc2626;
+}
+
+.dark-theme .incident-area-card {
+  border-left: 3.5px solid #f87171;
+}
+
+/* Crisp segmented severity bar */
+.severity-bar {
+  height: 9px;
+  border-radius: 999px;
+  overflow: hidden;
+  gap: 2px;
+  padding: 1px;
+}
+
+.severity-bar span {
+  border-radius: 999px;
+}
