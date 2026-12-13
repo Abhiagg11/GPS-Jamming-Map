@@ -22,6 +22,8 @@ import {
   SlidersHorizontal,
   Sun,
   X,
+  PanelLeftClose,
+  PanelLeftOpen,
 } from 'lucide-react';
 
 import MapView, { type BasemapStyle } from './components/MapView';
@@ -227,7 +229,8 @@ export default function App() {
   const [darkMode, setDarkMode] = useState(initial.dark);
   const [basemap, setBasemap] = useState<BasemapStyle>(initial.basemap);
   const [selectedDate, setSelectedDate] = useState<string>(initial.selectedDate);
-  const [mobilePanelOpen, setMobilePanelOpen] = useState(true);  const [summaryOpen, setSummaryOpen] = useState(true);
+  const [mobilePanelOpen, setMobilePanelOpen] = useState(true);
+  const [desktopPanelOpen, setDesktopPanelOpen] = useState(true);  const [summaryOpen, setSummaryOpen] = useState(true);
   const [legendOpen, setLegendOpen] = useState(true);
   const [feedOpen, setFeedOpen] = useState(true);
 
@@ -903,6 +906,8 @@ export default function App() {
             {mobilePanelOpen ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
           </button>
 
+            <button className="desktop-sidebar-toggle" type="button" onClick={()=>setDesktopPanelOpen((o)=>!o)} aria-expanded={desktopPanelOpen}>{desktopPanelOpen?<PanelLeftClose size={16}/>:<PanelLeftOpen size={16}/>}<span>{desktopPanelOpen?"Hide panel":"Show panel"}</span></button>
+
           <button
             className="theme-toggle"
             type="button"
@@ -918,7 +923,7 @@ export default function App() {
 
       <div className="workspace">
         <aside
-          className={`control-panel ${mobilePanelOpen ? 'is-open' : 'is-collapsed'}`}
+          className={`control-panel ${mobilePanelOpen ? 'is-open' : 'is-collapsed'} ${desktopPanelOpen ? 'is-desktop-open' : 'is-desktop-collapsed'}`}
         >
           <div className="panel-heading">
             <div className="panel-icon">
@@ -1462,6 +1467,18 @@ export default function App() {
           className="map-panel"
           aria-label="World map showing aviation route and GNSS interference indicators"
         >
+          {!desktopPanelOpen && (
+            <button
+              className="map-reopen-sidebar-btn"
+              type="button"
+              onClick={() => setDesktopPanelOpen(true)}
+              aria-label="Show route filter panel"
+              title="Show route filter panel"
+            >
+              <PanelLeftOpen size={15} />
+              <span>Route panel</span>
+            </button>
+          )}
           <MapView
             hexes={hexes}
             route={route}
