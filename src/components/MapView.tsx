@@ -38,6 +38,7 @@ interface Props {
   focusTarget: { lat: number; lon: number; zoom?: number; nonce: number } | null;
   fitRouteNonce: number;
   resetNonce: number;
+  desktopPanelOpen?: boolean;
   onSelectStopRole: (role: 'from' | 'to', waypoint: RouteWaypoint) => void;
   onFitRoute: () => void;
   onResetWorld: () => void;
@@ -48,11 +49,13 @@ function MapController({
   focusTarget,
   fitRouteNonce,
   resetNonce,
+  desktopPanelOpen,
 }: {
   route: [number, number][] | null;
   focusTarget: { lat: number; lon: number; zoom?: number; nonce: number } | null;
   fitRouteNonce: number;
   resetNonce: number;
+  desktopPanelOpen: boolean;
 }) {
   const map = useMap();
 
@@ -89,6 +92,13 @@ function MapController({
       map.setView([22, 10], 2, { animate: true });
     }
   }, [map, resetNonce]);
+
+  useEffect(() => {
+    const syncSize = () => map.invalidateSize({ animate: false });
+    syncSize();
+    const timer = window.setTimeout(syncSize, 260);
+    return () => window.clearTimeout(timer);
+  }, [map, desktopPanelOpen]);
 
   return null;
 }
@@ -161,6 +171,7 @@ export default function MapView({
   focusTarget,
   fitRouteNonce,
   resetNonce,
+  desktopPanelOpen,
   onSelectStopRole,
   onFitRoute,
   onResetWorld,
@@ -413,6 +424,7 @@ export default function MapView({
         focusTarget={focusTarget}
         fitRouteNonce={fitRouteNonce}
         resetNonce={resetNonce}
+        desktopPanelOpen={Boolean(desktopPanelOpen)}
       />
     </MapContainer>
   );

@@ -1492,6 +1492,7 @@ export default function App() {
             focusTarget={focusTarget}
             fitRouteNonce={fitRouteNonce}
             resetNonce={resetNonce}
+            desktopPanelOpen={desktopPanelOpen}
             onSelectStopRole={handleSelectStopRole}
             onFitRoute={() => setFitRouteNonce((n) => n + 1)}
             onResetWorld={resetMap}
