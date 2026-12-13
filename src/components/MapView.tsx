@@ -275,11 +275,12 @@ export default function MapView({
         <Polygon
           positions={bufferBand}
           pathOptions={{
-            color: isDarkSurface ? '#60a5fa' : '#1769e0',
+            color: isDarkSurface ? '#60a5fa' : '#2563eb',
             weight: 1,
-            opacity: 0.45,
+            opacity: 0.36,
+            dashArray: '5 5',
             fillColor: isDarkSurface ? '#3b82f6' : '#2563eb',
-            fillOpacity: 0.08,
+            fillOpacity: 0.055,
             interactive: false,
           }}
         />
@@ -290,18 +291,35 @@ export default function MapView({
           <Polyline
             positions={route}
             pathOptions={{
-              color: isDarkSurface ? '#60a5fa' : '#1769e0',
-              weight: 9,
-              opacity: 0.24,
+              color: isDarkSurface ? '#38bdf8' : '#2563eb',
+              weight: 8.5,
+              opacity: isDarkSurface ? 0.22 : 0.16,
+              lineCap: 'round',
+              lineJoin: 'round',
+              interactive: false,
             }}
           />
           <Polyline
             positions={route}
             pathOptions={{
-              color: isDarkSurface ? '#93c5fd' : '#1769e0',
-              weight: 3.5,
-              opacity: 0.98,
-              dashArray: '8 6',
+              color: isDarkSurface ? '#7dd3fc' : '#1d4ed8',
+              weight: 2.8,
+              opacity: 0.96,
+              lineCap: 'round',
+              lineJoin: 'round',
+              interactive: false,
+            }}
+          />
+          <Polyline
+            positions={route}
+            pathOptions={{
+              color: isDarkSurface ? '#e0f2fe' : '#93c5fd',
+              weight: 2,
+              opacity: 0.72,
+              dashArray: '4 14',
+              lineCap: 'round',
+              className: 'route-flow-line',
+              interactive: false,
             }}
           />
         </>
@@ -311,15 +329,15 @@ export default function MapView({
         <CircleMarker
           key={leg.key}
           center={leg.center}
-          radius={3.5}
+          radius={3}
           pathOptions={{
-            color: isDarkSurface ? '#93c5fd' : '#1769e0',
+            color: isDarkSurface ? '#7dd3fc' : '#1d4ed8',
             weight: 1.5,
             fillColor: isDarkSurface ? '#0f172a' : '#ffffff',
-            fillOpacity: 0.95,
+            fillOpacity: 1,
           }}
         >
-          <Tooltip direction="bottom" offset={[0, 6]} opacity={0.95}>
+          <Tooltip direction="right" offset={[8, 0]} opacity={0.96}>
             {leg.label}
           </Tooltip>
         </CircleMarker>
@@ -335,34 +353,54 @@ export default function MapView({
             ? 'Destination'
             : stop.kind === 'airport'
               ? 'Airport'
-              : `Waypoint #${idx + 1}`;
+              : 'Waypoint #' + (idx + 1);
         const fillColor = isFirst
-          ? '#1769e0'
+          ? '#2563eb'
           : isLast
-            ? '#0f9d68'
+            ? '#10b981'
             : stop.kind === 'airport'
               ? '#d97706'
               : '#38bdf8';
 
+        const nextStop = stops[idx + 1];
+        const prevStop = stops[idx - 1];
+        let labelDir: 'top' | 'bottom' = 'top';
+        if (isFirst && nextStop) {
+          labelDir = nextStop.latitude_deg >= stop.latitude_deg ? 'bottom' : 'top';
+        } else if (isLast && prevStop) {
+          labelDir = prevStop.latitude_deg >= stop.latitude_deg ? 'bottom' : 'top';
+        }
+        const labelOffset: [number, number] = labelDir === 'bottom' ? [0, 10] : [0, -10];
+        const badgeClass = isFirst
+          ? 'route-node-badge is-origin'
+          : isLast
+            ? 'route-node-badge is-dest'
+            : 'route-node-badge';
+
         return (
           <CircleMarker
-            key={`${stop.id}-${idx}`}
+            key={stop.id + '-' + idx}
             center={[stop.latitude_deg, stop.longitude_deg]}
-            radius={isFirst || isLast ? 7.5 : isMajorNode ? 6 : 4.5}
+            radius={isFirst || isLast ? 6.5 : isMajorNode ? 5.5 : 4}
             pathOptions={{
               color: '#ffffff',
-              weight: isMajorNode ? 2.2 : 1.6,
-              fillColor,
+              weight: isMajorNode ? 2 : 1.5,
+              fillColor: fillColor,
               fillOpacity: 1,
             }}
           >
             {isMajorNode ? (
-              <Tooltip permanent direction="top">
+              <Tooltip
+                permanent
+                direction={labelDir}
+                offset={labelOffset}
+                className={badgeClass}
+              >
                 {stop.id}
               </Tooltip>
             ) : (
-              <Tooltip direction="top" offset={[0, -4]}>
-                {`${idx + 1}. ${stop.id}${stop.airway ? ` (${stop.airway})` : ''}`}
+              <Tooltip direction="top" offset={[0, -6]}>
+                {(idx + 1) + '. ' + stop.id + (stop.airway ? ' (' + stop.airway + ')' : '')}
               </Tooltip>
             )}
             <Popup>
@@ -370,13 +408,13 @@ export default function MapView({
                 <div className="airport-popup-tag">{roleLabel}</div>
                 <strong>
                   {stop.id}
-                  {stop.name && stop.name !== stop.id ? ` · ${stop.name}` : ''}
+                  {stop.name && stop.name !== stop.id ? ' · ' + stop.name : ''}
                 </strong>
                 <div className="airport-popup-coords">
                   {stop.latitude_deg.toFixed(2)}°, {stop.longitude_deg.toFixed(2)}°
-                  {stop.airway ? ` · AWY ${stop.airway}` : ''}
-                  {stop.fir ? ` · FIR ${stop.fir}` : ''}
-                  {stop.etaUtc ? ` · ${stop.etaUtc} UTC` : ''}
+                  {stop.airway ? ' · AWY ' + stop.airway : ''}
+                  {stop.fir ? ' · FIR ' + stop.fir : ''}
+                  {stop.etaUtc ? ' · ' + stop.etaUtc + ' UTC' : ''}
                 </div>
                 <div className="airport-popup-actions">
                   <button

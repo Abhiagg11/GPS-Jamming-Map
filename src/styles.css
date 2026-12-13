@@ -2127,3 +2127,38 @@ input:focus-visible {
 .severity-bar span {
   border-radius: 999px;
 }
+
+
+/* Route line & airport node badge polish */
+@keyframes route-flow-dash {
+  to {
+    stroke-dashoffset: -36;
+  }
+}
+
+.route-flow-line {
+  animation: route-flow-dash 1.8s linear infinite;
+}
+
+.leaflet-tooltip.route-node-badge {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-weight: 700;
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  padding: 2px 7px;
+  border-radius: 6px;
+  border-width: 1.5px;
+  box-shadow: 0 3px 10px rgba(15, 23, 42, 0.25);
+}
+
+.leaflet-tooltip.route-node-badge.is-origin {
+  border-color: #3b82f6;
+}
+
+.leaflet-tooltip.route-node-badge.is-dest {
+  border-color: #10b981;
+}
+
+.leaflet-tooltip.route-node-badge::before {
+  display: none;
+}
