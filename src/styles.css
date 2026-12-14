@@ -2304,3 +2304,243 @@ input:focus-visible {
 .map-reopen-sidebar-btn {
   transition: opacity 0.12s ease-out;
 }
+
+
+/* airport-finder-styles */
+.airport-finder-box {
+  margin-bottom: 14px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid #e4e9ef;
+}
+
+.airport-finder-heading {
+  margin-bottom: 8px;
+}
+
+.airport-finder-icon {
+  color: #0284c7;
+  background: #e0f2fe;
+}
+
+.airport-finder-input-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.airport-finder-input {
+  width: 100%;
+  height: 36px;
+  padding: 0 32px 0 11px;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: #0f172a;
+  background: #f8fafc;
+  border: 1px solid #d5dde7;
+  border-radius: 9px;
+  outline: none;
+  transition: border-color 0.14s ease, background-color 0.14s ease;
+}
+
+.airport-finder-input::placeholder {
+  color: #94a3b8;
+  font-weight: 400;
+}
+
+.airport-finder-input:focus {
+  border-color: #0ea5e9;
+  background: #ffffff;
+}
+
+.airport-finder-clear {
+  position: absolute;
+  right: 7px;
+  width: 22px;
+  height: 22px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: #64748b;
+  cursor: pointer;
+}
+
+.airport-finder-clear:hover {
+  background: #e2e8f0;
+  color: #0f172a;
+}
+
+.airport-finder-results {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 4px;
+  background: #ffffff;
+  border: 1px solid #d8e1ec;
+  border-radius: 10px;
+  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.1);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: 210px;
+  overflow-y: auto;
+}
+
+.airport-finder-option {
+  width: 100%;
+  text-align: left;
+  padding: 7px 9px;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  color: #0f172a;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.airport-finder-option:hover {
+  background: #f1f5f9;
+}
+
+.airport-finder-codes {
+  font-size: 11px;
+  font-weight: 700;
+  color: #0284c7;
+  letter-spacing: 0.02em;
+}
+
+.airport-finder-name {
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.airport-finder-loc {
+  font-size: 10.5px;
+  color: #64748b;
+}
+
+.airport-finder-card {
+  margin-top: 8px;
+  padding: 9px 10px;
+  border-radius: 10px;
+  background: #f0f9ff;
+  border: 1px solid #bae6fd;
+}
+
+.airport-finder-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.airport-finder-badge {
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: #0284c7;
+  color: #ffffff;
+}
+
+.airport-finder-coords {
+  font-size: 10.5px;
+  font-variant-numeric: tabular-nums;
+  color: #475569;
+}
+
+.airport-finder-card-title {
+  font-size: 12px;
+  font-weight: 700;
+  color: #0f172a;
+  line-height: 1.3;
+}
+
+.airport-finder-card-sub {
+  margin-top: 2px;
+  font-size: 11px;
+  color: #475569;
+}
+
+/* Dark theme overrides */
+.dark-theme .airport-finder-box {
+  border-bottom-color: #1e293b;
+}
+
+.dark-theme .airport-finder-icon {
+  color: #38bdf8;
+  background: rgba(14, 165, 233, 0.14);
+}
+
+.dark-theme .airport-finder-input {
+  color: #f1f5f9;
+  background: #172033;
+  border-color: #28354d;
+}
+
+.dark-theme .airport-finder-input::placeholder {
+  color: #64748b;
+}
+
+.dark-theme .airport-finder-input:focus {
+  border-color: #38bdf8;
+  background: #1b263b;
+}
+
+.dark-theme .airport-finder-clear {
+  color: #94a3b8;
+}
+
+.dark-theme .airport-finder-clear:hover {
+  background: #26334d;
+  color: #f8fafc;
+}
+
+.dark-theme .airport-finder-results {
+  background: #131c2e;
+  border-color: #28354d;
+  box-shadow: 0 10px 24px rgba(2, 6, 23, 0.45);
+}
+
+.dark-theme .airport-finder-option {
+  color: #e2e8f0;
+}
+
+.dark-theme .airport-finder-option:hover {
+  background: #1e293b;
+}
+
+.dark-theme .airport-finder-codes {
+  color: #38bdf8;
+}
+
+.dark-theme .airport-finder-loc {
+  color: #94a3b8;
+}
+
+.dark-theme .airport-finder-card {
+  background: rgba(14, 165, 233, 0.09);
+  border-color: rgba(56, 189, 248, 0.25);
+}
+
+.dark-theme .airport-finder-badge {
+  background: #0284c7;
+  color: #f0f9ff;
+}
+
+.dark-theme .airport-finder-coords {
+  color: #94a3b8;
+}
+
+.dark-theme .airport-finder-card-title {
+  color: #f8fafc;
+}
+
+.dark-theme .airport-finder-card-sub {
+  color: #94a3b8;
+}

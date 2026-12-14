@@ -24,6 +24,7 @@ import {
   X,
   PanelLeftClose,
   PanelLeftOpen,
+  MapPin,
 } from 'lucide-react';
 
 import MapView, { type BasemapStyle } from './components/MapView';
@@ -957,54 +958,90 @@ export default function App() {
           className={`control-panel ${mobilePanelOpen ? 'is-open' : 'is-collapsed'} ${desktopPanelOpen ? 'is-desktop-open' : 'is-desktop-collapsed'}`}
         >
           <div className="airport-finder-box">
-            <label htmlFor="airport-finder-input">Airport finder (IATA / ICAO / name)</label>
-            <div style={{ display: 'flex', gap: '6px' }}>
+            <div className="panel-heading airport-finder-heading">
+              <div className="panel-icon airport-finder-icon">
+                <MapPin size={17} />
+              </div>
+              <div>
+                <h2>Airport finder</h2>
+                <p>Locate IATA, ICAO, or airport on map</p>
+              </div>
+            </div>
+
+            <div className="airport-finder-input-wrap">
               <input
                 id="airport-finder-input"
+                className="airport-finder-input"
                 type="text"
                 value={airportFinderQuery}
                 onChange={(e) => handleAirportFinderChange(e.target.value)}
                 placeholder="e.g. DEL, VIDP, Heathrow, Tokyo"
               />
-              {pinnedAirport && (
+              {(airportFinderQuery || pinnedAirport) && (
                 <button
                   type="button"
+                  className="airport-finder-clear"
                   onClick={() => {
                     setPinnedAirport(null);
                     setAirportFinderQuery('');
                     setAirportFinderResults([]);
                   }}
+                  aria-label="Clear airport search"
                 >
-                  Clear
+                  <X size={14} />
                 </button>
               )}
             </div>
+
             {airportFinderResults.length > 0 && (
               <ul className="airport-finder-results">
                 {airportFinderResults.map((a) => {
                   const icao = getAirportIcao(a.iata_code);
                   return (
                     <li key={`${a.iata_code}-${a.name}`}>
-                      <button type="button" onClick={() => handleSelectFoundAirport(a)}>
-                        <strong>{a.iata_code}</strong>
-                        {icao ? ` · ${icao}` : ''} — {a.name}
-                        {a.municipality ? ` (${a.municipality}${a.iso_country ? `, ${a.iso_country}` : ''})` : ''}
+                      <button
+                        type="button"
+                        className="airport-finder-option"
+                        onClick={() => handleSelectFoundAirport(a)}
+                      >
+                        <span className="airport-finder-codes">
+                          {a.iata_code}
+                          {icao ? ` · ${icao}` : ''}
+                        </span>
+                        <span className="airport-finder-name">{a.name}</span>
+                        {(a.municipality || a.iso_country) && (
+                          <span className="airport-finder-loc">
+                            {[a.municipality, a.iso_country].filter(Boolean).join(', ')}
+                          </span>
+                        )}
                       </button>
                     </li>
                   );
                 })}
               </ul>
             )}
+
             {pinnedAirport && (
-              <div className="airport-finder-meta">
-                <div>
-                  <strong>{pinnedAirport.name}</strong> ({pinnedAirport.iata_code}
-                  {getAirportIcao(pinnedAirport.iata_code) ? ` / ${getAirportIcao(pinnedAirport.iata_code)}` : ''})
+              <div className="airport-finder-card">
+                <div className="airport-finder-card-top">
+                  <span className="airport-finder-badge">
+                    {pinnedAirport.iata_code}
+                    {getAirportIcao(pinnedAirport.iata_code)
+                      ? ` / ${getAirportIcao(pinnedAirport.iata_code)}`
+                      : ''}
+                  </span>
+                  <span className="airport-finder-coords">
+                    {pinnedAirport.latitude_deg.toFixed(4)}, {pinnedAirport.longitude_deg.toFixed(4)}
+                  </span>
                 </div>
-                <div>
-                  {pinnedAirport.municipality ? `${pinnedAirport.municipality}, ` : ''}
-                  {pinnedAirport.iso_country ?? ''} · {pinnedAirport.latitude_deg.toFixed(4)}, {pinnedAirport.longitude_deg.toFixed(4)}
-                </div>
+                <div className="airport-finder-card-title">{pinnedAirport.name}</div>
+                {(pinnedAirport.municipality || pinnedAirport.iso_country) && (
+                  <div className="airport-finder-card-sub">
+                    {[pinnedAirport.municipality, pinnedAirport.iso_country]
+                      .filter(Boolean)
+                      .join(', ')}
+                  </div>
+                )}
               </div>
             )}
           </div>
