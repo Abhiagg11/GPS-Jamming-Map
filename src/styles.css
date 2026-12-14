@@ -2544,3 +2544,66 @@ input:focus-visible {
 .dark-theme .airport-finder-card-sub {
   color: #94a3b8;
 }
+
+.map-ctrl-btn.is-active {
+  background: #0284c7;
+  border-color: #0284c7;
+  color: #ffffff;
+}
+
+.country-hover-hud {
+  position: absolute;
+  left: 14px;
+  bottom: 14px;
+  z-index: 650;
+  pointer-events: none;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.92);
+  border: 1px solid #cbd5e1;
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.12);
+  backdrop-filter: blur(8px);
+}
+
+.country-hover-name {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.country-hover-iso {
+  font-size: 10px;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: #e0f2fe;
+  color: #0369a1;
+}
+
+.country-hover-region {
+  margin-top: 2px;
+  font-size: 10.5px;
+  color: #475569;
+}
+
+.dark-theme .country-hover-hud {
+  background: rgba(15, 23, 42, 0.9);
+  border-color: #334155;
+  box-shadow: 0 8px 22px rgba(2, 6, 23, 0.45);
+}
+
+.dark-theme .country-hover-name {
+  color: #f8fafc;
+}
+
+.dark-theme .country-hover-iso {
+  background: rgba(56, 189, 248, 0.16);
+  color: #7dd3fc;
+}
+
+.dark-theme .country-hover-region {
+  color: #94a3b8;
+}

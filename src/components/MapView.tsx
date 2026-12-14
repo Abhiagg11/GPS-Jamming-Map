@@ -1,7 +1,9 @@
-import { useEffect, useMemo } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   CircleMarker,
+  GeoJSON,
   MapContainer,
+  Pane,
   Polygon,
   Polyline,
   Popup,
@@ -9,13 +11,15 @@ import {
   Tooltip,
   useMap,
 } from 'react-leaflet';
-import { Globe, LocateFixed, Minus, Plus } from 'lucide-react';
+import { Globe, LocateFixed, MapPin, Minus, Plus } from 'lucide-react';
 import {
   corridorPolygon,
   greatCirclePoints,
   haversineKm,
   initialBearingDeg,
 } from '../lib/route';
+import type { Feature, Geometry } from 'geojson';
+import type L from 'leaflet';
 import type {
   ActiveSeverity,
   Airport,
@@ -44,6 +48,123 @@ interface Props {
   onSelectStopRole: (role: 'from' | 'to', waypoint: RouteWaypoint) => void;
   onFitRoute: () => void;
   onResetWorld: () => void;
+}
+
+interface HoveredCountryInfo {
+  name: string;
+  iso: string;
+  continent: string;
+  subregion: string;
+}
+
+function getCountryMeta(feature?: Feature<Geometry, Record<string, unknown>>): HoveredCountryInfo | null {
+  const p = feature?.properties;
+  if (!p) return null;
+  const name = String(p.NAME ?? p.NAME_EN ?? p.ADMIN ?? '').trim();
+  if (!name) return null;
+  const iso = String(p.ISO_A3 ?? p.ADM0_A3 ?? '').trim();
+  const continent = String(p.CONTINENT ?? '').trim();
+  const subregion = String(p.SUBREGION ?? '').trim();
+  return { name, iso: iso && iso !== '-99' ? iso : '', continent, subregion };
+}
+
+function CountryHoverLayer({
+  enabled,
+  darkSurface,
+  onHoverChange,
+}: {
+  enabled: boolean;
+  darkSurface: boolean;
+  onHoverChange: (info: HoveredCountryInfo | null) => void;
+}) {
+  const map = useMap();
+  const [geoData, setGeoData] = useState<GeoJSON.FeatureCollection | null>(null);
+  const [hoveredName, setHoveredName] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    fetch('/data/world-countries.geojson')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (active && data && Array.isArray(data.features)) {
+          setGeoData(data);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!enabled) {
+      setHoveredName(null);
+      onHoverChange(null);
+    }
+  }, [enabled, onHoverChange]);
+
+  const styleFn = useCallback(
+    (feature?: Feature) => {
+      const meta = getCountryMeta(feature as Feature<Geometry, Record<string, unknown>> | undefined);
+      const isHovered = Boolean(enabled && meta && meta.name === hoveredName);
+      if (!isHovered) {
+        return {
+          color: 'transparent',
+          weight: 0,
+          opacity: 0,
+          fillColor: 'transparent',
+          fillOpacity: 0,
+        };
+      }
+      return {
+        color: darkSurface ? '#38bdf8' : '#0284c7',
+        weight: 2,
+        opacity: 0.95,
+        fillColor: darkSurface ? '#0ea5e9' : '#0284c7',
+        fillOpacity: darkSurface ? 0.22 : 0.16,
+      };
+    },
+    [enabled, hoveredName, darkSurface]
+  );
+
+  const onEachFeature = useCallback(
+    (feature: Feature, layer: L.Layer) => {
+      const meta = getCountryMeta(feature as Feature<Geometry, Record<string, unknown>>);
+      layer.on({
+        mouseover: () => {
+          if (!enabled || !meta) return;
+          setHoveredName(meta.name);
+          onHoverChange(meta);
+        },
+        mouseout: () => {
+          if (!enabled) return;
+          setHoveredName((curr) => (curr === meta?.name ? null : curr));
+          onHoverChange(null);
+        },
+        click: () => {
+          if (!enabled) return;
+          const bounds = (layer as L.Polygon).getBounds?.();
+          if (bounds && bounds.isValid()) {
+            map.fitBounds(bounds, { padding: [28, 28], maxZoom: 6 });
+          }
+        },
+      });
+    },
+    [enabled, map, onHoverChange]
+  );
+
+  if (!enabled || !geoData) return null;
+
+  return (
+    <Pane name="country-hover-pane" style={{ zIndex: 350 }}>
+      <GeoJSON
+        key={darkSurface ? 'countries-dark' : 'countries-light'}
+        data={geoData}
+        style={styleFn}
+        onEachFeature={onEachFeature}
+      />
+    </Pane>
+  );
 }
 
 function MapController({
@@ -108,10 +229,14 @@ function MapController({
 
 function FloatingMapToolbar({
   hasRoute,
+  countryHoverEnabled,
+  onToggleCountryHover,
   onFitRoute,
   onResetWorld,
 }: {
   hasRoute: boolean;
+  countryHoverEnabled: boolean;
+  onToggleCountryHover: () => void;
   onFitRoute: () => void;
   onResetWorld: () => void;
 }) {
@@ -138,6 +263,16 @@ function FloatingMapToolbar({
         aria-label="Reset to world view"
       >
         <Globe size={14} />
+      </button>
+      <button
+        type="button"
+        className={`map-ctrl-btn ${countryHoverEnabled ? 'is-active' : ''}`}
+        onClick={onToggleCountryHover}
+        title={countryHoverEnabled ? 'Disable country hover highlight' : 'Enable country hover highlight'}
+        aria-label="Toggle country hover highlight"
+        aria-pressed={countryHoverEnabled}
+      >
+        <MapPin size={14} />
       </button>
       <button
         type="button"
@@ -181,6 +316,8 @@ export default function MapView({
   onResetWorld,
 }: Props) {
   const isDarkSurface = darkMode || basemap === 'satellite';
+  const [countryHoverEnabled, setCountryHoverEnabled] = useState(true);
+  const [hoveredCountry, setHoveredCountry] = useState<HoveredCountryInfo | null>(null);
   const hasRoute = Boolean(route && route.length >= 2);
 
   const bufferBand = useMemo(() => {
@@ -424,10 +561,12 @@ export default function MapView({
       })}
 
       <FloatingMapToolbar
-        hasRoute={hasRoute}
-        onFitRoute={onFitRoute}
-        onResetWorld={onResetWorld}
-      />
+          hasRoute={hasRoute}
+          countryHoverEnabled={countryHoverEnabled}
+          onToggleCountryHover={() => setCountryHoverEnabled((v) => !v)}
+          onFitRoute={onFitRoute}
+          onResetWorld={onResetWorld}
+        />
 
       {pinnedAirport && (
         <CircleMarker
@@ -452,6 +591,12 @@ export default function MapView({
         </CircleMarker>
       )}
 
+      <CountryHoverLayer
+        enabled={countryHoverEnabled}
+        darkSurface={isDarkSurface}
+        onHoverChange={setHoveredCountry}
+      />
+
       <MapController
         route={route}
         focusTarget={focusTarget}
@@ -459,6 +604,23 @@ export default function MapView({
         resetNonce={resetNonce}
         desktopPanelOpen={Boolean(desktopPanelOpen)}
       />
-    </MapContainer>
+        {countryHoverEnabled && hoveredCountry && (
+          <div className="country-hover-hud" role="status" aria-live="polite">
+            <div className="country-hover-name">
+              <span>{hoveredCountry.name}</span>
+              {hoveredCountry.iso && (
+                <span className="country-hover-iso">{hoveredCountry.iso}</span>
+              )}
+            </div>
+            {(hoveredCountry.subregion || hoveredCountry.continent) && (
+              <div className="country-hover-region">
+                {[hoveredCountry.subregion, hoveredCountry.continent]
+                  .filter((v, idx, arr) => v && arr.indexOf(v) === idx)
+                  .join(" · ")}
+              </div>
+            )}
+          </div>
+        )}
+      </MapContainer>
   );
 }
