@@ -2608,3 +2608,9 @@ input:focus-visible {
   color: #94a3b8;
 }
 
+
+.leaflet-country-hover-pane,
+.leaflet-country-hover-pane svg,
+.leaflet-country-hover-pane path {
+  pointer-events: auto !important;
+}

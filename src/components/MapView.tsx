@@ -166,7 +166,7 @@ function CountryHoverLayer({
     if (!pane) {
       pane = map.createPane(paneName);
     }
-    pane.style.zIndex = '350';
+    pane.style.zIndex = '410';
     pane.style.pointerEvents = 'auto';
 
     layersByNameRef.current.clear();
