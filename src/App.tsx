@@ -27,7 +27,7 @@ import {
 } from 'lucide-react';
 
 import MapView, { type BasemapStyle } from './components/MapView';
-import { findAirport, searchAirports } from './lib/airports';
+import { findAirport, getAirportIcao, searchAirports } from './lib/airports';
 import {
   analyzeRouteInterference,
   hexCentroid,
@@ -277,6 +277,37 @@ export default function App() {
   } | null>(null);
   const [fitRouteNonce, setFitRouteNonce] = useState(0);
   const [resetNonce, setResetNonce] = useState(0);
+  const [airportFinderQuery, setAirportFinderQuery] = useState('');
+  const [airportFinderResults, setAirportFinderResults] = useState<Airport[]>([]);
+  const [pinnedAirport, setPinnedAirport] = useState<Airport | null>(null);
+
+  const handleAirportFinderChange = async (value: string) => {
+    setAirportFinderQuery(value);
+    if (!value.trim()) {
+      setAirportFinderResults([]);
+      return;
+    }
+    const matches = await searchAirports(value, 6);
+    setAirportFinderResults(matches);
+  };
+
+  const handleSelectFoundAirport = (airport: Airport) => {
+    setPinnedAirport(airport);
+    const icao = getAirportIcao(airport.iata_code);
+    setAirportFinderQuery(
+      icao
+        ? `${airport.iata_code} / ${icao} — ${airport.name}`
+        : `${airport.iata_code} — ${airport.name}`
+    );
+    setAirportFinderResults([]);
+    setFocusTarget({
+      lat: airport.latitude_deg,
+      lon: airport.longitude_deg,
+      zoom: 9,
+      nonce: Date.now(),
+    });
+  };
+
 
   const showToast = useCallback((msg: string) => {
     setToastMessage(msg);
@@ -925,6 +956,59 @@ export default function App() {
         <aside
           className={`control-panel ${mobilePanelOpen ? 'is-open' : 'is-collapsed'} ${desktopPanelOpen ? 'is-desktop-open' : 'is-desktop-collapsed'}`}
         >
+          <div className="airport-finder-box">
+            <label htmlFor="airport-finder-input">Airport finder (IATA / ICAO / name)</label>
+            <div style={{ display: 'flex', gap: '6px' }}>
+              <input
+                id="airport-finder-input"
+                type="text"
+                value={airportFinderQuery}
+                onChange={(e) => handleAirportFinderChange(e.target.value)}
+                placeholder="e.g. DEL, VIDP, Heathrow, Tokyo"
+              />
+              {pinnedAirport && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPinnedAirport(null);
+                    setAirportFinderQuery('');
+                    setAirportFinderResults([]);
+                  }}
+                >
+                  Clear
+                </button>
+              )}
+            </div>
+            {airportFinderResults.length > 0 && (
+              <ul className="airport-finder-results">
+                {airportFinderResults.map((a) => {
+                  const icao = getAirportIcao(a.iata_code);
+                  return (
+                    <li key={`${a.iata_code}-${a.name}`}>
+                      <button type="button" onClick={() => handleSelectFoundAirport(a)}>
+                        <strong>{a.iata_code}</strong>
+                        {icao ? ` · ${icao}` : ''} — {a.name}
+                        {a.municipality ? ` (${a.municipality}${a.iso_country ? `, ${a.iso_country}` : ''})` : ''}
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+            {pinnedAirport && (
+              <div className="airport-finder-meta">
+                <div>
+                  <strong>{pinnedAirport.name}</strong> ({pinnedAirport.iata_code}
+                  {getAirportIcao(pinnedAirport.iata_code) ? ` / ${getAirportIcao(pinnedAirport.iata_code)}` : ''})
+                </div>
+                <div>
+                  {pinnedAirport.municipality ? `${pinnedAirport.municipality}, ` : ''}
+                  {pinnedAirport.iso_country ?? ''} · {pinnedAirport.latitude_deg.toFixed(4)}, {pinnedAirport.longitude_deg.toFixed(4)}
+                </div>
+              </div>
+            )}
+          </div>
+
           <div className="panel-heading">
             <div className="panel-icon">
               <RouteIcon size={17} />
@@ -1493,6 +1577,7 @@ export default function App() {
             fitRouteNonce={fitRouteNonce}
             resetNonce={resetNonce}
             desktopPanelOpen={desktopPanelOpen}
+            pinnedAirport={pinnedAirport}
             onSelectStopRole={handleSelectStopRole}
             onFitRoute={() => setFitRouteNonce((n) => n + 1)}
             onResetWorld={resetMap}

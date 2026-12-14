@@ -18,6 +18,7 @@ import {
 } from '../lib/route';
 import type {
   ActiveSeverity,
+  Airport,
   InterferenceHex,
   RouteWaypoint,
 } from '../lib/types';
@@ -39,6 +40,7 @@ interface Props {
   fitRouteNonce: number;
   resetNonce: number;
   desktopPanelOpen?: boolean;
+  pinnedAirport?: Airport | null;
   onSelectStopRole: (role: 'from' | 'to', waypoint: RouteWaypoint) => void;
   onFitRoute: () => void;
   onResetWorld: () => void;
@@ -173,6 +175,7 @@ export default function MapView({
   fitRouteNonce,
   resetNonce,
   desktopPanelOpen,
+  pinnedAirport,
   onSelectStopRole,
   onFitRoute,
   onResetWorld,
@@ -419,6 +422,29 @@ export default function MapView({
         onFitRoute={onFitRoute}
         onResetWorld={onResetWorld}
       />
+
+      {pinnedAirport && (
+        <CircleMarker
+          center={[pinnedAirport.latitude_deg, pinnedAirport.longitude_deg]}
+          radius={9}
+          pathOptions={{
+            color: '#ffffff',
+            weight: 2.5,
+            fillColor: '#0ea5e9',
+            fillOpacity: 0.95,
+          }}
+        >
+          <Popup>
+            <div>
+              <strong>{pinnedAirport.iata_code}</strong> — {pinnedAirport.name}
+              {pinnedAirport.municipality ? ` (${pinnedAirport.municipality}${pinnedAirport.iso_country ? `, ${pinnedAirport.iso_country}` : ''})` : pinnedAirport.iso_country ? ` (${pinnedAirport.iso_country})` : ''}
+              <div>
+                {pinnedAirport.latitude_deg.toFixed(4)}, {pinnedAirport.longitude_deg.toFixed(4)}
+              </div>
+            </div>
+          </Popup>
+        </CircleMarker>
+      )}
 
       <MapController
         route={route}

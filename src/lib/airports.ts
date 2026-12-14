@@ -1,6 +1,7 @@
 import type { Airport } from './types';
 
 let cachedAirports: Airport[] | null = null;
+const icaoByIata = new Map<string, string>();
 let loadingPromise: Promise<Airport[]> | null = null;
 
 function normalizeAirport(raw: Record<string, unknown>): Airport | null {
@@ -128,13 +129,14 @@ export async function searchAirports(
   const scored = airports
     .map((a) => {
       const iata = a.iata_code.toLowerCase();
+        const icao = (icaoByIata.get(a.iata_code) ?? '').toLowerCase();
       const name = a.name.toLowerCase();
       const city = (a.municipality ?? '').toLowerCase();
       const country = (a.iso_country ?? '').toLowerCase();
 
       let score = 0;
-      if (iata === trimmed) score = 100;
-      else if (iata.startsWith(trimmed)) score = 80;
+      if (iata === trimmed || icao === trimmed) score = 100;
+        else if (iata.startsWith(trimmed) || icao.startsWith(trimmed)) score = 80;
       else if (name.startsWith(trimmed)) score = 60;
       else if (city.startsWith(trimmed)) score = 50;
       else if (
@@ -156,4 +158,8 @@ export async function searchAirports(
     .map((entry) => entry.airport);
 
   return scored;
+}
+
+export function getAirportIcao(iataCode: string): string | undefined {
+  return icaoByIata.get(iataCode.trim().toUpperCase());
 }
