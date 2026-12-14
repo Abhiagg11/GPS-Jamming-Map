@@ -321,13 +321,14 @@ function FloatingMapToolbar({
       </button>
       <button
         type="button"
-        className={`map-ctrl-btn ${countryHoverEnabled ? 'is-active' : ''}`}
+        className={`map-ctrl-btn map-country-toggle-btn ${countryHoverEnabled ? 'is-active' : ''}`}
         onClick={onToggleCountryHover}
-        title={countryHoverEnabled ? 'Disable country hover highlight' : 'Enable country hover highlight'}
-        aria-label="Toggle country hover highlight"
+        title={countryHoverEnabled ? 'Exit country hover mode (restores hexagons)' : 'Hover countries (hides hexagons while active)'}
+        aria-label="Toggle country hover mode"
         aria-pressed={countryHoverEnabled}
       >
         <MapPin size={14} />
+        <span>{countryHoverEnabled ? 'Hovering countries' : 'Country hover'}</span>
       </button>
       <button
         type="button"
@@ -371,7 +372,7 @@ export default function MapView({
   onResetWorld,
 }: Props) {
   const isDarkSurface = darkMode || basemap === 'satellite';
-  const [countryHoverEnabled, setCountryHoverEnabled] = useState(true);
+  const [countryHoverEnabled, setCountryHoverEnabled] = useState(false);
   const [hoveredCountry, setHoveredCountry] = useState<HoveredCountryInfo | null>(null);
   const hasRoute = Boolean(route && route.length >= 2);
 
@@ -469,7 +470,7 @@ export default function MapView({
         />
       )}
 
-      {!pinnedAirport && (
+      {!pinnedAirport && !countryHoverEnabled && (
 
 
         <InterferenceLayer
