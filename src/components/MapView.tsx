@@ -79,12 +79,16 @@ function CountryHoverLayer({
 }) {
   const map = useMap();
   const [geoData, setGeoData] = useState<GeoJSON.FeatureCollection | null>(null);
-  const [hoveredName, setHoveredName] = useState<string | null>(null);
-  const geoJsonRef = useRef<L.GeoJSON | null>(null);
+  const enabledRef = useRef(enabled);
+  const darkSurfaceRef = useRef(darkSurface);
+  const onHoverChangeRef = useRef(onHoverChange);
   const hoveredNameRef = useRef<string | null>(null);
+  const layersByNameRef = useRef(new Map());
   const clearTimerRef = useRef<number | null>(null);
 
-  hoveredNameRef.current = hoveredName;
+  enabledRef.current = enabled;
+  darkSurfaceRef.current = darkSurface;
+  onHoverChangeRef.current = onHoverChange;
 
   useEffect(() => {
     let active = true;
@@ -104,27 +108,51 @@ function CountryHoverLayer({
     };
   }, []);
 
-  const getStyleForName = useCallback(
-    (name: string | null) => {
-      const isHovered = Boolean(enabled && name && name === hoveredNameRef.current);
-      if (!isHovered) {
-        return {
-          color: 'transparent',
-          weight: 0,
-          opacity: 0,
-          fillColor: 'transparent',
-          fillOpacity: 0,
-        };
+  const idleStyle = useCallback(
+    (): L.PathOptions => ({
+      color: 'transparent',
+      weight: 0,
+      opacity: 0,
+      fillColor: 'transparent',
+      fillOpacity: 0.001,
+      interactive: true,
+    }),
+    []
+  );
+
+  const activeStyle = useCallback(
+    (): L.PathOptions => ({
+      color: darkSurfaceRef.current ? '#38bdf8' : '#0284c7',
+      weight: 2,
+      opacity: 0.95,
+      fillColor: darkSurfaceRef.current ? '#0ea5e9' : '#0284c7',
+      fillOpacity: darkSurfaceRef.current ? 0.24 : 0.18,
+      interactive: true,
+    }),
+    []
+  );
+
+  const applyCountryHighlight = useCallback(
+    (countryName: string | null) => {
+      const prevName = hoveredNameRef.current;
+      if (prevName && prevName !== countryName) {
+        const prevLayers = layersByNameRef.current.get(prevName) ?? [];
+        for (const l of prevLayers) {
+          l.setStyle(idleStyle());
+        }
       }
-      return {
-        color: darkSurface ? '#38bdf8' : '#0284c7',
-        weight: 2,
-        opacity: 0.95,
-        fillColor: darkSurface ? '#0ea5e9' : '#0284c7',
-        fillOpacity: darkSurface ? 0.22 : 0.16,
-      };
+      hoveredNameRef.current = countryName;
+      if (countryName) {
+        const nextLayers = layersByNameRef.current.get(countryName) ?? [];
+        for (const l of nextLayers) {
+          l.setStyle(activeStyle());
+          if (typeof l.bringToFront === 'function') {
+            l.bringToFront();
+          }
+        }
+      }
     },
-    [enabled, darkSurface]
+    [activeStyle, idleStyle]
   );
 
   useEffect(() => {
@@ -133,71 +161,57 @@ function CountryHoverLayer({
         window.clearTimeout(clearTimerRef.current);
         clearTimerRef.current = null;
       }
-      setHoveredName(null);
-      onHoverChange(null);
+      applyCountryHighlight(null);
+      onHoverChangeRef.current(null);
     }
-  }, [enabled, onHoverChange]);
+  }, [enabled, applyCountryHighlight]);
 
   useEffect(() => {
-    const group = geoJsonRef.current;
-    if (!group) return;
-    group.eachLayer((layer) => {
-      const feature = (layer as L.Layer & { feature?: Feature }).feature;
-      const meta = getCountryMeta(feature as Feature<Geometry, Record<string, unknown>> | undefined);
-      const pathLayer = layer as L.Path;
-      if (typeof pathLayer.setStyle === 'function') {
-        pathLayer.setStyle(getStyleForName(meta?.name ?? null));
+    if (hoveredNameRef.current && enabledRef.current) {
+      const currLayers = layersByNameRef.current.get(hoveredNameRef.current) ?? [];
+      for (const l of currLayers) {
+        l.setStyle(activeStyle());
       }
-    });
-  }, [hoveredName, enabled, darkSurface, getStyleForName]);
-
-  const baseStyle = useCallback(
-    () => ({
-      color: 'transparent',
-      weight: 0,
-      opacity: 0,
-      fillColor: 'transparent',
-      fillOpacity: 0,
-    }),
-    []
-  );
+    }
+  }, [darkSurface, activeStyle]);
 
   const onEachFeature = useCallback(
     (feature: Feature, layer: L.Layer) => {
       const meta = getCountryMeta(feature as Feature<Geometry, Record<string, unknown>>);
       if (!meta) return;
 
+      const pathLayer = layer as L.Path;
+      const existing = layersByNameRef.current.get(meta.name) ?? [];
+      existing.push(pathLayer);
+      layersByNameRef.current.set(meta.name, existing);
+
       const activate = () => {
-        if (!enabled) return;
+        if (!enabledRef.current) return;
         if (clearTimerRef.current !== null) {
           window.clearTimeout(clearTimerRef.current);
           clearTimerRef.current = null;
         }
-        if (hoveredNameRef.current !== meta.name) {
-          hoveredNameRef.current = meta.name;
-          setHoveredName(meta.name);
-        }
-        onHoverChange(meta);
+        applyCountryHighlight(meta.name);
+        onHoverChangeRef.current(meta);
       };
 
       layer.on({
         mouseover: activate,
         mousemove: activate,
         mouseout: () => {
-          if (!enabled) return;
+          if (!enabledRef.current) return;
           if (clearTimerRef.current !== null) {
             window.clearTimeout(clearTimerRef.current);
           }
           clearTimerRef.current = window.setTimeout(() => {
             if (hoveredNameRef.current === meta.name) {
-              hoveredNameRef.current = null;
-              setHoveredName(null);
-              onHoverChange(null);
+              applyCountryHighlight(null);
+              onHoverChangeRef.current(null);
             }
           }, 40);
         },
         click: () => {
-          if (!enabled) return;
+          if (!enabledRef.current) return;
           const bounds = (layer as L.Polygon).getBounds?.();
           if (bounds && bounds.isValid()) {
             map.fitBounds(bounds, { padding: [28, 28], maxZoom: 6 });
@@ -205,7 +219,7 @@ function CountryHoverLayer({
         },
       });
     },
-    [enabled, map, onHoverChange]
+    [applyCountryHighlight, map]
   );
 
   if (!enabled || !geoData) return null;
@@ -213,9 +227,8 @@ function CountryHoverLayer({
   return (
     <Pane name="country-hover-pane" style={{ zIndex: 350 }}>
       <GeoJSON
-        ref={geoJsonRef}
         data={geoData}
-        style={baseStyle}
+        style={idleStyle}
         onEachFeature={onEachFeature}
       />
     </Pane>
