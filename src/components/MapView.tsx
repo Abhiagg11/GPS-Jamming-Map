@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   CircleMarker,
   GeoJSON,
@@ -80,6 +80,11 @@ function CountryHoverLayer({
   const map = useMap();
   const [geoData, setGeoData] = useState<GeoJSON.FeatureCollection | null>(null);
   const [hoveredName, setHoveredName] = useState<string | null>(null);
+  const geoJsonRef = useRef<L.GeoJSON | null>(null);
+  const hoveredNameRef = useRef<string | null>(null);
+  const clearTimerRef = useRef<number | null>(null);
+
+  hoveredNameRef.current = hoveredName;
 
   useEffect(() => {
     let active = true;
@@ -93,20 +98,15 @@ function CountryHoverLayer({
       .catch(() => {});
     return () => {
       active = false;
+      if (clearTimerRef.current !== null) {
+        window.clearTimeout(clearTimerRef.current);
+      }
     };
   }, []);
 
-  useEffect(() => {
-    if (!enabled) {
-      setHoveredName(null);
-      onHoverChange(null);
-    }
-  }, [enabled, onHoverChange]);
-
-  const styleFn = useCallback(
-    (feature?: Feature) => {
-      const meta = getCountryMeta(feature as Feature<Geometry, Record<string, unknown>> | undefined);
-      const isHovered = Boolean(enabled && meta && meta.name === hoveredName);
+  const getStyleForName = useCallback(
+    (name: string | null) => {
+      const isHovered = Boolean(enabled && name && name === hoveredNameRef.current);
       if (!isHovered) {
         return {
           color: 'transparent',
@@ -124,22 +124,77 @@ function CountryHoverLayer({
         fillOpacity: darkSurface ? 0.22 : 0.16,
       };
     },
-    [enabled, hoveredName, darkSurface]
+    [enabled, darkSurface]
+  );
+
+  useEffect(() => {
+    if (!enabled) {
+      if (clearTimerRef.current !== null) {
+        window.clearTimeout(clearTimerRef.current);
+        clearTimerRef.current = null;
+      }
+      setHoveredName(null);
+      onHoverChange(null);
+    }
+  }, [enabled, onHoverChange]);
+
+  useEffect(() => {
+    const group = geoJsonRef.current;
+    if (!group) return;
+    group.eachLayer((layer) => {
+      const feature = (layer as L.Layer & { feature?: Feature }).feature;
+      const meta = getCountryMeta(feature as Feature<Geometry, Record<string, unknown>> | undefined);
+      const pathLayer = layer as L.Path;
+      if (typeof pathLayer.setStyle === 'function') {
+        pathLayer.setStyle(getStyleForName(meta?.name ?? null));
+      }
+    });
+  }, [hoveredName, enabled, darkSurface, getStyleForName]);
+
+  const baseStyle = useCallback(
+    () => ({
+      color: 'transparent',
+      weight: 0,
+      opacity: 0,
+      fillColor: 'transparent',
+      fillOpacity: 0,
+    }),
+    []
   );
 
   const onEachFeature = useCallback(
     (feature: Feature, layer: L.Layer) => {
       const meta = getCountryMeta(feature as Feature<Geometry, Record<string, unknown>>);
-      layer.on({
-        mouseover: () => {
-          if (!enabled || !meta) return;
+      if (!meta) return;
+
+      const activate = () => {
+        if (!enabled) return;
+        if (clearTimerRef.current !== null) {
+          window.clearTimeout(clearTimerRef.current);
+          clearTimerRef.current = null;
+        }
+        if (hoveredNameRef.current !== meta.name) {
+          hoveredNameRef.current = meta.name;
           setHoveredName(meta.name);
-          onHoverChange(meta);
-        },
+        }
+        onHoverChange(meta);
+      };
+
+      layer.on({
+        mouseover: activate,
+        mousemove: activate,
         mouseout: () => {
           if (!enabled) return;
-          setHoveredName((curr) => (curr === meta?.name ? null : curr));
-          onHoverChange(null);
+          if (clearTimerRef.current !== null) {
+            window.clearTimeout(clearTimerRef.current);
+          }
+          clearTimerRef.current = window.setTimeout(() => {
+            if (hoveredNameRef.current === meta.name) {
+              hoveredNameRef.current = null;
+              setHoveredName(null);
+              onHoverChange(null);
+            }
+          }, 40);
         },
         click: () => {
           if (!enabled) return;
@@ -158,9 +213,9 @@ function CountryHoverLayer({
   return (
     <Pane name="country-hover-pane" style={{ zIndex: 350 }}>
       <GeoJSON
-        key={darkSurface ? 'countries-dark' : 'countries-light'}
+        ref={geoJsonRef}
         data={geoData}
-        style={styleFn}
+        style={baseStyle}
         onEachFeature={onEachFeature}
       />
     </Pane>
