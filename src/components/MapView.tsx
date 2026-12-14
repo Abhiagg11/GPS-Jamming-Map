@@ -8,6 +8,7 @@ import {
   TileLayer,
   Tooltip,
   useMap,
+  useMapEvents,
 } from 'react-leaflet';
 import { Globe, LocateFixed, Minus, Plus } from 'lucide-react';
 import {
@@ -41,9 +42,28 @@ interface Props {
   resetNonce: number;
   desktopPanelOpen?: boolean;
   pinnedAirport?: Airport | null;
+  measureMode?: boolean;
+  measurePoints?: [number, number][];
+  inspectedPoint?: [number, number] | null;
+  onMapGeoClick?: (lat: number, lon: number) => void;
   onSelectStopRole: (role: 'from' | 'to', waypoint: RouteWaypoint) => void;
   onFitRoute: () => void;
   onResetWorld: () => void;
+}
+
+function GeoClickHandler({
+  onMapGeoClick,
+}: {
+  onMapGeoClick?: (lat: number, lon: number) => void;
+}) {
+  useMapEvents({
+    click(e) {
+      if (onMapGeoClick) {
+        onMapGeoClick(e.latlng.lat, e.latlng.lng);
+      }
+    },
+  });
+  return null;
 }
 
 function MapController({
@@ -176,6 +196,10 @@ export default function MapView({
   resetNonce,
   desktopPanelOpen,
   pinnedAirport,
+  measureMode = false,
+  measurePoints = [],
+  inspectedPoint = null,
+  onMapGeoClick,
   onSelectStopRole,
   onFitRoute,
   onResetWorld,
@@ -451,6 +475,46 @@ export default function MapView({
           </Popup>
         </CircleMarker>
       )}
+
+      <GeoClickHandler onMapGeoClick={onMapGeoClick} />
+
+      {inspectedPoint && (
+        <CircleMarker
+          center={inspectedPoint}
+          radius={6}
+          pathOptions={{
+            color: '#ffffff',
+            weight: 2,
+            fillColor: '#f59e0b',
+            fillOpacity: 0.95,
+          }}
+        />
+      )}
+
+      {measurePoints.length === 2 && (
+        <Polyline
+          positions={measurePoints}
+          pathOptions={{
+            color: measureMode ? '#38bdf8' : '#38bdf8',
+            weight: 2.5,
+            dashArray: '6 5',
+          }}
+        />
+      )}
+
+      {measurePoints.map((pt, idx) => (
+        <CircleMarker
+          key={`m-${idx}`}
+          center={pt}
+          radius={6}
+          pathOptions={{
+            color: '#ffffff',
+            weight: 2,
+            fillColor: idx === 0 ? '#10b981' : '#38bdf8',
+            fillOpacity: 0.95,
+          }}
+        />
+      ))}
 
       <MapController
         route={route}
