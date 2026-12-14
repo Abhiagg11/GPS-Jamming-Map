@@ -277,7 +277,10 @@ export default function MapView({
         />
       )}
 
-      <InterferenceLayer
+      {!pinnedAirport && (
+
+
+        <InterferenceLayer
         hexes={hexes}
         visibleSeverities={visibleSeverities}
         highlightedCellIds={highlightedCellIds}
@@ -285,6 +288,9 @@ export default function MapView({
         hasActiveRoute={hasRoute}
         darkMode={isDarkSurface}
       />
+
+
+      )}
 
       {bufferBand && bufferBand.length > 2 && (
         <Polygon
