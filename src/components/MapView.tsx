@@ -110,10 +110,10 @@ function CountryHoverLayer({
 
   const idleStyle = useCallback(
     (): L.PathOptions => ({
-      color: 'transparent',
+      color: '#0284c7',
       weight: 0,
       opacity: 0,
-      fillColor: 'transparent',
+      fillColor: '#0284c7',
       fillOpacity: 0.001,
       interactive: true,
     }),
@@ -146,9 +146,6 @@ function CountryHoverLayer({
         const nextLayers = layersByNameRef.current.get(countryName) ?? [];
         for (const l of nextLayers) {
           l.setStyle(activeStyle());
-          if (typeof l.bringToFront === 'function') {
-            l.bringToFront();
-          }
         }
       }
     },
@@ -191,7 +188,9 @@ function CountryHoverLayer({
           window.clearTimeout(clearTimerRef.current);
           clearTimerRef.current = null;
         }
-        applyCountryHighlight(meta.name);
+        if (hoveredNameRef.current !== meta.name) {
+          applyCountryHighlight(meta.name);
+        }
         onHoverChangeRef.current(meta);
       };
 
@@ -223,6 +222,8 @@ function CountryHoverLayer({
   );
 
   if (!enabled || !geoData) return null;
+
+  layersByNameRef.current.clear();
 
   return (
     <Pane name="country-hover-pane" style={{ zIndex: 350 }}>
