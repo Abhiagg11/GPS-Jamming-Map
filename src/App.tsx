@@ -202,7 +202,8 @@ function buildFallbackSnapshot(dateOption: string): InterferenceResponse {
 }
 
 async function fetchInterferenceFeed(
-  dateOption = 'latest'
+  dateOption = 'latest',
+  onNotice?: (message: string) => void
 ): Promise<InterferenceResponse> {
   const isSpecificDate = DATE_PARAM_RE.test(dateOption);
   const query = isSpecificDate
@@ -213,6 +214,30 @@ async function fetchInterferenceFeed(
     const res = await fetch(`/api/interference${query}`);
     if (res.ok) {
       return (await res.json()) as InterferenceResponse;
+    }
+
+    if (res.status === 404 && isSpecificDate) {
+      let latestAvailable: string | null = null;
+      try {
+        const errBody = await res.json();
+        latestAvailable = errBody?.latestAvailableDate ?? null;
+      } catch {
+        // ignore parse failure
+      }
+      const latestRes = await fetch('/api/interference');
+      if (latestRes.ok) {
+        const latestData = (await latestRes.json()) as InterferenceResponse;
+        const resolvedDate =
+          latestAvailable ??
+          (latestData as unknown as { history_date?: string }).history_date ??
+          null;
+        onNotice?.(
+          resolvedDate
+            ? `${dateOption} not published yet — showing ${resolvedDate} snapshot`
+            : `${dateOption} not published yet — showing latest snapshot`
+        );
+        return latestData;
+      }
     }
   } catch {
     // Fall back to snapshot if proxy route fails
@@ -364,9 +389,14 @@ export default function App() {
       setLoadingData(true);
       setDataError('');
       try {
-        const data = await fetchInterferenceFeed(dateOpt);
+        let fallbackNotice: string | null = null;
+        const data = await fetchInterferenceFeed(dateOpt, (msg) => {
+          fallbackNotice = msg;
+        });
         applySnapshot(data);
-        if (showFeedback) {
+        if (fallbackNotice) {
+          showToast(fallbackNotice);
+        } else if (showFeedback) {
           showToast(
             dateOpt === 'latest'
               ? 'Loaded latest interference snapshot'

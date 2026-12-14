@@ -6,9 +6,13 @@ export default defineConfig({
   server: {
     proxy: {
       '/api/interference': {
-        target: 'https://api.gpsinterference.com/v1/interference/latest',
+        target: 'https://api.gpsinterference.com/v1/interference',
         changeOrigin: true,
-        rewrite: (path) => path.replace(/^\/api\/interference/, ''),
+        rewrite: (path) => {
+          const url = new URL(path, 'http://localhost');
+          const date = url.searchParams.get('date');
+          return date && /^\d{4}-\d{2}-\d{2}$/.test(date) ? `/${date}` : '/latest';
+        },
       },
     },
   },
