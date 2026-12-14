@@ -2544,22 +2544,3 @@ input:focus-visible {
 .dark-theme .airport-finder-card-sub {
   color: #94a3b8;
 }
-
-.geo-atlas-box { margin-bottom: 12px; padding-bottom: 12px; border-bottom: 1px solid #e4e9ef; }
-.geo-atlas-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.geo-atlas-title { font-size: 12.5px; font-weight: 700; }
-.geo-atlas-sub { font-size: 10.5px; color: #64748b; margin-top: 1px; }
-.geo-measure-btn { display: inline-flex; align-items: center; gap: 5px; padding: 5px 9px; font-size: 11px; font-weight: 600; border-radius: 8px; border: 1px solid #cbd5e1; background: #f8fafc; color: #0f172a; cursor: pointer; }
-.geo-measure-btn.is-active { background: #0284c7; border-color: #0284c7; color: #ffffff; }
-.geo-info-card, .geo-measure-card { margin-top: 8px; padding: 8px 10px; border-radius: 9px; background: #f8fafc; border: 1px solid #e2e8f0; }
-.geo-info-region { font-size: 11.5px; font-weight: 600; }
-.geo-info-zone { font-size: 10.5px; color: #0284c7; margin-top: 2px; }
-.geo-info-coords { font-size: 10.5px; color: #64748b; margin-top: 2px; font-variant-numeric: tabular-nums; }
-.geo-measure-stat { display: flex; align-items: baseline; gap: 6px; font-size: 12px; }
-.geo-measure-bearing { font-size: 11px; color: #475569; margin-top: 2px; }
-.dark-theme .geo-atlas-box { border-bottom-color: #1e293b; }
-.dark-theme .geo-atlas-sub, .dark-theme .geo-info-coords, .dark-theme .geo-measure-bearing { color: #94a3b8; }
-.dark-theme .geo-measure-btn { background: #172033; border-color: #28354d; color: #e2e8f0; }
-.dark-theme .geo-measure-btn.is-active { background: #0284c7; border-color: #0284c7; color: #ffffff; }
-.dark-theme .geo-info-card, .dark-theme .geo-measure-card { background: #131c2e; border-color: #28354d; }
-.dark-theme .geo-info-zone { color: #38bdf8; }

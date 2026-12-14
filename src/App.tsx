@@ -24,13 +24,11 @@ import {
   X,
   PanelLeftClose,
   PanelLeftOpen,
-  Compass,
   MapPin,
 } from 'lucide-react';
 
 import MapView, { type BasemapStyle } from './components/MapView';
 import { findAirport, getAirportIcao, searchAirports } from './lib/airports';
-import { buildGeoSummary, buildMeasureSummary } from './lib/geoAtlas';
 import {
   analyzeRouteInterference,
   hexCentroid,
@@ -283,9 +281,6 @@ export default function App() {
   const [airportFinderQuery, setAirportFinderQuery] = useState('');
   const [airportFinderResults, setAirportFinderResults] = useState<Airport[]>([]);
   const [pinnedAirport, setPinnedAirport] = useState<Airport | null>(null);
-  const [inspectedCoords, setInspectedCoords] = useState<[number, number] | null>(null);
-  const [measureMode, setMeasureMode] = useState(false);
-  const [measurePoints, setMeasurePoints] = useState<[number, number][]>([]);
 
   const handleAirportFinderChange = async (value: string) => {
     setAirportFinderQuery(value);
@@ -295,14 +290,6 @@ export default function App() {
     }
     const matches = await searchAirports(value, 6);
     setAirportFinderResults(matches);
-  };
-
-  const handleMapGeoClick = (lat: number, lon: number) => {
-    const pt: [number, number] = [lat, lon];
-    setInspectedCoords(pt);
-    if (measureMode) {
-      setMeasurePoints((prev) => (prev.length >= 2 ? [pt] : [...prev, pt]));
-    }
   };
 
   const handleSelectFoundAirport = (airport: Airport) => {
@@ -970,70 +957,6 @@ export default function App() {
         <aside
           className={`control-panel ${mobilePanelOpen ? 'is-open' : 'is-collapsed'} ${desktopPanelOpen ? 'is-desktop-open' : 'is-desktop-collapsed'}`}
         >
-          <div className="geo-atlas-box">
-            <div className="geo-atlas-head">
-              <div>
-                <div className="geo-atlas-title">Geo &amp; distance check</div>
-                <div className="geo-atlas-sub">
-                  {measureMode
-                    ? 'Click two map points for distance & bearing'
-                    : 'Click any spot on map for region & zone'}
-                </div>
-              </div>
-              <button
-                type="button"
-                className={`geo-measure-btn ${measureMode ? 'is-active' : ''}`}
-                onClick={() => {
-                  setMeasureMode((m) => {
-                    const next = !m;
-                    if (!next) setMeasurePoints([]);
-                    else if (pinnedAirport) {
-                      setMeasurePoints([[pinnedAirport.latitude_deg, pinnedAirport.longitude_deg]]);
-                    }
-                    return next;
-                  });
-                }}
-              >
-                <Compass size={13} />
-                <span>{measureMode ? 'Measuring' : 'Measure'}</span>
-              </button>
-            </div>
-
-            {(() => {
-              const targetCoords: [number, number] | null =
-                inspectedCoords ??
-                (pinnedAirport
-                  ? [pinnedAirport.latitude_deg, pinnedAirport.longitude_deg]
-                  : null);
-              if (!targetCoords) return null;
-              const info = buildGeoSummary(targetCoords[0], targetCoords[1]);
-              return (
-                <div className="geo-info-card">
-                  <div className="geo-info-region">{info.regionLabel}</div>
-                  <div className="geo-info-zone">{info.zoneLabel}</div>
-                  <div className="geo-info-coords">
-                    {info.lat.toFixed(3)}, {info.lon.toFixed(3)}
-                  </div>
-                </div>
-              );
-            })()}
-
-            {measurePoints.length === 2 && (() => {
-              const m = buildMeasureSummary(measurePoints[0], measurePoints[1]);
-              return (
-                <div className="geo-measure-card">
-                  <div className="geo-measure-stat">
-                    <strong>{Math.round(m.distanceKm).toLocaleString()} km</strong>
-                    <span>({Math.round(m.distanceNm).toLocaleString()} nm)</span>
-                  </div>
-                  <div className="geo-measure-bearing">
-                    Initial bearing {Math.round(m.bearingDeg)}° ({m.cardinal})
-                  </div>
-                </div>
-              );
-            })()}
-          </div>
-
           <div className="airport-finder-box">
             <div className="panel-heading airport-finder-heading">
               <div className="panel-icon airport-finder-icon">
@@ -1692,10 +1615,6 @@ export default function App() {
             resetNonce={resetNonce}
             desktopPanelOpen={desktopPanelOpen}
             pinnedAirport={pinnedAirport}
-            measureMode={measureMode}
-            measurePoints={measurePoints}
-            inspectedPoint={inspectedCoords}
-            onMapGeoClick={handleMapGeoClick}
             onSelectStopRole={handleSelectStopRole}
             onFitRoute={() => setFitRouteNonce((n) => n + 1)}
             onResetWorld={resetMap}
